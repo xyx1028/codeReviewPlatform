@@ -1,0 +1,69 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+dist-worker
+coverage
+*.local
+
+# Secret-bearing environment files. Only .example templates may be tracked.
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+!.env.*.example
+!**/.env.*.example
+
+# Local Docker Worker credentials. Keep the checked-in example only.
+.docker/worker.env
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Supabase CLI runtime state and generated local credentials.
+supabase/.temp/
+.docker/*.env
+
+# 远程 MCP 服务的本地配置（含平台账号密码与访问凭证），只保留 .env.example
+mcp/**/.env
+mcp/**/.env.selfhost.local
+
+# 内网自部署的本地构建配置（含内网域名与 anon key），只保留 deploy/ 下的模板
+.env.selfhost.local
+
+# 本地数据库备份与 Supabase CLI 状态（含环境元数据，绝不入库）
+.local-db-backups/
+supabase/.branches/
+
+# 本机生成物、演示材料与参考检出，不属于源代码归档。
+/.lingee/
+/artifacts/
+/outputs/
+/tmp/
+/deepseekharness/
+/薛宇轩-69171-灵基Foundation/
+
+# .codex/ 与 .kiro/ 中的项目级 Agent 配置需要保留并纳入版本管理，
+# 不使用宽泛的反忽略规则，以免重新引入 env、日志或本地配置。
+
+# macOS 目录元数据在任何层级都不入库。
+**/.DS_Store
+
