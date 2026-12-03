@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { ConfirmationError, ConfirmationSigner } from '../src/confirm.mjs'
 
 const base = {
-  story_codes: ['US-1', 'US-2'], workspace_name: '工具开发组', given_workspace: '工具组',
-  release_window: 'R20261018', branch: 'release', commit_window_days: 14,
+  story_codes: ['US-1', 'US-2'], workspace_name: 'example-workspace', given_workspace: '工具组',
+  release_window: 'R20991018', branch: 'release', commit_window_days: 14,
   verification: 'LISTED', caller: 'alice',
 }
 const rejected = (code) => (error) => error instanceof ConfirmationError && error.code === code
@@ -62,7 +62,7 @@ test('篡改编号集合、窗口或评审参数仍拒绝；省略编号和窗�
   const token = store.issue(base)
   for (const changes of [
     { story_codes: ['US-1'] }, { workspace_name: '其他组' }, { branch: 'feature_dev' },
-    { release_window: 'R20261019' }, { commit_window_days: 7 },
+    { release_window: 'R20991019' }, { commit_window_days: 7 },
   ]) {
     assert.throws(() => store.verify(token, { ...base, ...changes }), rejected('CONFIRMATION_PARAM_MISMATCH'))
   }

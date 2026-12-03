@@ -151,7 +151,7 @@ export function normalizeStoryCodes(input, { max = MAX_STORIES_PER_SUBMIT } = {}
   const raw = []
   if (Array.isArray(input?.story_codes)) raw.push(...input.story_codes)
   else if (input?.story_codes !== undefined && input?.story_codes !== null) {
-    throw new PlatformError('story_codes 必须是数组，例如 ["US-2026-000001","US-2026-000002"]。', {
+    throw new PlatformError('story_codes 必须是数组，例如 ["US-2099-000001","US-2099-000002"]。', {
       code: 'STORY_CODES_INVALID',
     })
   }
@@ -171,7 +171,7 @@ export function normalizeStoryCodes(input, { max = MAX_STORIES_PER_SUBMIT } = {}
   if (codes.length === 0) {
     throw new PlatformError(
       '缺少需求编号。给 story_code（一条）或 story_codes（多条，例如 ' +
-        '["US-2026-000001","US-2026-000002"]）其中之一即可。',
+        '["US-2099-000001","US-2099-000002"]）其中之一即可。',
       { code: 'STORY_CODE_REQUIRED' },
     )
   }

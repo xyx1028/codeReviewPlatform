@@ -79,7 +79,7 @@ function discovery(overrides: Partial<GitEmailDiscovery> = {}): PhaseInput {
     partial: false,
     error_code: null,
     error_message: null,
-    gitlab_username: 'yuxuan_xue',
+    gitlab_username: 'test_user',
     lookback_days: 365,
     ...overrides,
   } as PhaseInput
@@ -138,7 +138,7 @@ describe('describeGitEmailDiscoveryPhase', () => {
     )
     expect(phase.kind).toBe('DONE_EMPTY')
     expect(phase.hint).toContain('365')
-    expect(phase.hint).toContain('yuxuan_xue')
+    expect(phase.hint).toContain('test_user')
   })
 
   it('成功且有候选时报告数量；结果不全时照实说', () => {

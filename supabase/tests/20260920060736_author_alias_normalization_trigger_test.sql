@@ -27,10 +27,10 @@ begin
   insert into public.developer_git_identity(
     developer_identity_id,provider,email_fingerprint,masked_email,email_domain,
     author_name_aliases,verification_status)
-  values(v_dev,'git',repeat('a',64),'x***@kingdee.com','kingdee.com',
-    array['  薛宇轩 ','薛宇轩','','   ','yuxuan_xue'],'VERIFIED')
+  values(v_dev,'git',repeat('a',64),'x***@example.com','example.com',
+    array['  示例用户 ','示例用户','','   ','test_user'],'VERIFIED')
   returning id, author_name_aliases into v_git, v_aliases;
-  perform pg_temp.assert(v_aliases=array['yuxuan_xue','薛宇轩'] or v_aliases=array['薛宇轩','yuxuan_xue'],
+  perform pg_temp.assert(v_aliases=array['test_user','示例用户'] or v_aliases=array['示例用户','test_user'],
     'insert trims, drops blanks and de-duplicates');
   perform pg_temp.assert(cardinality(v_aliases)=2,'the duplicate and the blanks are gone');
 
@@ -97,7 +97,7 @@ begin
     insert into public.developer_git_identity(
       developer_identity_id,provider,email_fingerprint,masked_email,email_domain,
       author_name_aliases,verification_status)
-    values(v_dev,'git',repeat('b',64),'y***@kingdee.com','kingdee.com',
+    values(v_dev,'git',repeat('b',64),'y***@example.com','example.com',
       array[repeat('m',100)],'VERIFIED');
     perform pg_temp.assert(false,'no write path can bypass the alias rules');
   exception when others then

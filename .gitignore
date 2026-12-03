@@ -46,20 +46,49 @@ supabase/.temp/
 mcp/**/.env
 mcp/**/.env.selfhost.local
 
-# 内网自部署的本地构建配置（含内网域名与 anon key），只保留 deploy/ 下的模板
+# 专用环境的本地构建配置（含站点地址与 anon key），只保留 deploy/ 下的模板
 .env.selfhost.local
 
 # 本地数据库备份与 Supabase CLI 状态（含环境元数据，绝不入库）
 .local-db-backups/
 supabase/.branches/
 
+# 本地部署的真实仓库清单只保留在个人工作区；公开模板使用纯占位值。
+/repositories.config.json
+
+# 本地 Worker 的凭据、锁、会话与代码缓存。
+/worker.local.env
+/.worker/
+
 # 本机生成物、演示材料与参考检出，不属于源代码归档。
-/.lingee/
+**/clipboard-images/
 /artifacts/
 /outputs/
 /tmp/
 /deepseekharness/
-/薛宇轩-69171-灵基Foundation/
+
+# 内部需求资料、真实业务数据、评审报告和运维快照不进入公开版本；本地文件保留。
+/需求开发评审一致性平台/
+/semantic-review/
+/skill/
+/Linux发布说明.md
+/.codex/skills/crp-linux-release/
+*.xlsx
+*.xls
+*.pptx
+*.png
+*.jpg
+*.jpeg
+*.webp
+# 只有明确用于产品的图片资源可以通过反忽略加入。
+!src/assets/**/*.png
+!src/assets/**/*.jpg
+!src/assets/**/*.jpeg
+!src/assets/**/*.webp
+!public/**/*.png
+!public/**/*.jpg
+!public/**/*.jpeg
+!public/**/*.webp
 
 # .codex/ 与 .kiro/ 中的项目级 Agent 配置需要保留并纳入版本管理，
 # 不使用宽泛的反忽略规则，以免重新引入 env、日志或本地配置。

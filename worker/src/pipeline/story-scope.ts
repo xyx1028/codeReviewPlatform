@@ -123,7 +123,7 @@ function identityForCommit(story: FrozenStoryScopeInput, identities: readonly Fr
  * 模块重合。
  *
  * 需求的项目/应用名里常常带着仓库名本身（实测 `kdmanage下架智能体提供租户影响范围
- * （FT-2026-001591）`）。而这些仓库的提交路径是以仓库名开头的（`kdmanage-backend/...`），
+ * （FT-2099-001591）`）。而这些仓库的提交路径是以仓库名开头的（`kdmanage-backend/...`），
  * 于是 `kdmanage` 这个词会命中该仓库的**每一条**路径，模块重合退化成恒真。
  *
  * 所以：与仓库名重叠的词、纯数字词（`2026` / 单号数字）都不作为模块线索。

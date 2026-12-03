@@ -118,7 +118,7 @@ test('带凭证可以 initialize、列工具、调用工具', async () => {
       const result = await client.callTool({
         name: TOOL_NAME,
         arguments: {
-          workspace_name: '灵基Foundation',
+          workspace_name: 'example-project',
           story_code: 'F-123456',
           branch: 'feature_dev',
           commit_window_days: 21,

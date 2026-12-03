@@ -5,7 +5,7 @@ begin;
 set local client_min_messages=warning;
 
 -- 固件里的员工号一律用 V113-TEST- 前缀：employee_code 全局唯一（不分大小写），
--- 用 69171 这种真实写法会在本地库已有真人身份时直接撞 DEVELOPER_EMPLOYEE_CODE_CONFLICT，
+-- 使用真实员工号可能与本地既有数据冲突，因此这里只使用虚构测试编号，
 -- 让测试红在环境而不是红在逻辑。
 
 
@@ -44,7 +44,7 @@ begin
   perform set_config('request.jwt.claims',json_build_object(
     'sub',v_owner::text,'role','authenticated')::text,true);
   begin
-    perform public.update_my_developer_profile('薛宇轩','V113-TEST-51006');
+    perform public.update_my_developer_profile('示例用户','V113-TEST-51006');
     perform pg_temp.assert(false,'renaming without an identity row must fail');
   exception when others then
     get stacked diagnostics v_error=message_text;
@@ -54,7 +54,7 @@ begin
   reset role;
 
   insert into public.developer_identity(display_name,employee_code,status,auth_user_id)
-  values('17751361028',null,'VERIFIED',v_owner) returning id into v_developer;
+  values('E-OLD-001',null,'VERIFIED',v_owner) returning id into v_developer;
   insert into public.developer_identity(display_name,employee_code,status,auth_user_id)
   values('别人','E-OTHER','VERIFIED',v_other) returning id into v_other_developer;
 
@@ -63,21 +63,21 @@ begin
   ----------------------------------------------------------------------------
   perform set_config('request.jwt.claims',json_build_object(
     'sub',v_owner::text,'role','authenticated')::text,true);
-  v_result:=public.update_my_developer_profile('薛宇轩','V113-TEST-51006');
+  v_result:=public.update_my_developer_profile('示例用户','V113-TEST-51006');
   reset role;
-  perform pg_temp.assert(v_result->>'display_name'='薛宇轩'
+  perform pg_temp.assert(v_result->>'display_name'='示例用户'
     and v_result->>'employee_code'='V113-TEST-51006'
     and (v_result->>'revision')::integer=2,
     'the caller can rename their own developer identity');
   perform pg_temp.assert(
-    (select display_name='薛宇轩' and employee_code='V113-TEST-51006' and status='VERIFIED'
+    (select display_name='示例用户' and employee_code='V113-TEST-51006' and status='VERIFIED'
      from public.developer_identity where id=v_developer),
     'the rename lands on the row and keeps the verified status');
   perform pg_temp.assert(exists(
     select 1 from public.analysis_scope_decision_audit
     where actor_id=v_owner and 'SELF_IDENTITY_RENAMED'=any(reason_codes)
-      and before_state->>'display_name'='17751361028'
-      and after_state->>'display_name'='薛宇轩'),
+      and before_state->>'display_name'='E-OLD-001'
+      and after_state->>'display_name'='示例用户'),
     'the rename is audited with the old and new name');
 
   ----------------------------------------------------------------------------
@@ -100,7 +100,7 @@ begin
     perform pg_temp.assert(v_error='DEVELOPER_DISPLAY_NAME_TOO_LONG','over-long name returns a stable code');
   end;
   begin
-    perform public.update_my_developer_profile('薛宇轩','e-other');
+    perform public.update_my_developer_profile('示例用户','e-other');
     perform pg_temp.assert(false,'taking another developer employee code must be rejected');
   exception when others then
     get stacked diagnostics v_error=message_text;
@@ -115,7 +115,7 @@ begin
     'sub',v_other::text,'role','authenticated')::text,true);
   perform public.update_my_developer_profile('另一个人改了自己',null);
   perform pg_temp.assert(
-    (select display_name='薛宇轩' from public.developer_identity where id=v_developer)
+    (select display_name='示例用户' from public.developer_identity where id=v_developer)
     and (select display_name='另一个人改了自己' from public.developer_identity where id=v_other_developer),
     'each account only ever renames its own identity');
 

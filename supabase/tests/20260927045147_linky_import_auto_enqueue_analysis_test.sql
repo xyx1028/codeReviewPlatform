@@ -56,7 +56,7 @@ begin
 
   -- 新 RPC 只创建待冻结单并记录自动分析意图；此刻绝不允许先有 Job。
   v_request := public.request_linky_batch_import_for_analysis(
-    v_batch, '平台开发组', array['US-V131-001'], null, 'R20261016', 7
+    v_batch, 'platform-example', array['US-V131-001'], null, 'R20991016', 7
   );
   perform pg_temp.assert(
     (select analysis_context_version = 2
@@ -95,7 +95,7 @@ begin
     jsonb_build_object(
       'story_code', 'US-V131-001',
       'title', '自动冻结后开始分析',
-      'workspace_name', '平台开发组',
+      'workspace_name', 'platform-example',
       'status_label', '需求编写完成',
       'requirement_detail', '验证需求快照完成后才能入队自动分析。'
     ),

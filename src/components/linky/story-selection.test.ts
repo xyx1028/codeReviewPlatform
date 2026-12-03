@@ -6,27 +6,27 @@ import {
   toggleSelectAllFiltered,
 } from './story-selection'
 
-const scope = new Set(['US-2026-010728', 'US-2026-012147', 'US-2026-011000'])
+const scope = new Set(['US-2099-010728', 'US-2099-012147', 'US-2099-011000'])
 
 describe('pruneSelectionToScope', () => {
   it('剔掉不属于当前项目组的编号（实测里正是这些以 LINKY_NOT_FOUND 失败）', () => {
     const kept = pruneSelectionToScope(
-      ['US-2026-010728', 'US-2026-000307', 'US-2026-010329', 'US-2026-012147'],
+      ['US-2099-010728', 'US-2099-000307', 'US-2099-010329', 'US-2099-012147'],
       scope,
     )
-    expect(kept).toEqual(['US-2026-010728', 'US-2026-012147'])
+    expect(kept).toEqual(['US-2099-010728', 'US-2099-012147'])
   })
 
   it('保留同一项目组内跨筛选条件的勾选，并按勾选顺序去重', () => {
     const kept = pruneSelectionToScope(
-      ['US-2026-012147', 'US-2026-011000', 'US-2026-012147'],
+      ['US-2099-012147', 'US-2099-011000', 'US-2099-012147'],
       scope,
     )
-    expect(kept).toEqual(['US-2026-012147', 'US-2026-011000'])
+    expect(kept).toEqual(['US-2099-012147', 'US-2099-011000'])
   })
 
   it('范围为空时不保留任何编号', () => {
-    expect(pruneSelectionToScope(['US-2026-010728'], new Set())).toEqual([])
+    expect(pruneSelectionToScope(['US-2099-010728'], new Set())).toEqual([])
   })
 })
 
@@ -35,14 +35,14 @@ describe('shouldResetSelection', () => {
     expect(
       shouldResetSelection({
         previousWorkspaceName: null,
-        nextWorkspaceName: '工具开发组',
+        nextWorkspaceName: 'example-workspace',
         selectedCount: 43,
       }),
     ).toBe(true)
     expect(
       shouldResetSelection({
-        previousWorkspaceName: '工具开发组',
-        nextWorkspaceName: '灵基质量执行平台quality-platform',
+        previousWorkspaceName: 'example-workspace',
+        nextWorkspaceName: 'example-platform',
         selectedCount: 1,
       }),
     ).toBe(true)
@@ -51,15 +51,15 @@ describe('shouldResetSelection', () => {
   it('项目组没变、或本来没勾选，都不动', () => {
     expect(
       shouldResetSelection({
-        previousWorkspaceName: '工具开发组',
-        nextWorkspaceName: '工具开发组',
+        previousWorkspaceName: 'example-workspace',
+        nextWorkspaceName: 'example-workspace',
         selectedCount: 43,
       }),
     ).toBe(false)
     expect(
       shouldResetSelection({
         previousWorkspaceName: null,
-        nextWorkspaceName: '工具开发组',
+        nextWorkspaceName: 'example-workspace',
         selectedCount: 0,
       }),
     ).toBe(false)

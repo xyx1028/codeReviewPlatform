@@ -21,7 +21,7 @@ declare
   v_git uuid;
   v_discovery uuid;
   v_requester uuid;
-  v_email text := 'plain.case@kingdee.com';
+  v_email text := 'plain.case@example.com';
   v_fingerprint text := repeat('a',64);
   v_stored text;
   v_failed boolean;
@@ -39,7 +39,7 @@ begin
   begin
     insert into public.developer_git_identity(
       developer_identity_id,provider,email_fingerprint,masked_email,email_domain,author_email
-    ) values (v_developer,'gitlab',repeat('b',64),'P***@kingdee.com','kingdee.com','Plain.Case@kingdee.com');
+    ) values (v_developer,'gitlab',repeat('b',64),'P***@example.com','example.com','Plain.Case@example.com');
   exception when check_violation then v_failed := true;
   end;
   perform pg_temp.assert(v_failed,'大写明文必须被 CHECK 拒绝');
@@ -48,7 +48,7 @@ begin
   begin
     insert into public.developer_git_identity(
       developer_identity_id,provider,email_fingerprint,masked_email,email_domain,author_email
-    ) values (v_developer,'gitlab',repeat('c',64),'p***@kingdee.com','kingdee.com','not-an-email');
+    ) values (v_developer,'gitlab',repeat('c',64),'p***@example.com','example.com','not-an-email');
   exception when check_violation then v_failed := true;
   end;
   perform pg_temp.assert(v_failed,'缺 @ 的明文必须被 CHECK 拒绝');
@@ -60,11 +60,11 @@ begin
   values(v_requester,'plain_case','SUCCEEDED') returning id into v_discovery;
   insert into public.git_identity_email_candidate(
     discovery_id,email_fingerprint,masked_email,email_domain,email_plain
-  ) values(v_discovery,v_fingerprint,'p***@kingdee.com','kingdee.com',v_email);
+  ) values(v_discovery,v_fingerprint,'p***@example.com','example.com',v_email);
 
   insert into public.developer_git_identity(
     developer_identity_id,provider,email_fingerprint,masked_email,email_domain
-  ) values (v_developer,'gitlab',v_fingerprint,'p***@kingdee.com','kingdee.com')
+  ) values (v_developer,'gitlab',v_fingerprint,'p***@example.com','example.com')
   returning id, author_email into v_git, v_stored;
   perform pg_temp.assert(v_stored = v_email,
     format('触发器应补出 %s，实际 %s',v_email,coalesce(v_stored,'(null)')));
@@ -73,10 +73,10 @@ begin
   -- 3. 显式写入的明文不被触发器覆盖
   ----------------------------------------------------------------------------
   update public.developer_git_identity
-  set author_email='explicit.value@kingdee.com'
+  set author_email='explicit.value@example.com'
   where id=v_git
   returning author_email into v_stored;
-  perform pg_temp.assert(v_stored='explicit.value@kingdee.com','显式写入的明文不能被触发器覆盖');
+  perform pg_temp.assert(v_stored='explicit.value@example.com','显式写入的明文不能被触发器覆盖');
 
   ----------------------------------------------------------------------------
   -- 4. 两个读取口都暴露明文；明文列不参与任何索引/唯一约束（指纹才是匹配键）

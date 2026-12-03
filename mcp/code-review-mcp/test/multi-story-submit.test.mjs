@@ -41,7 +41,7 @@ const CONFIG = {
   },
 }
 
-function storyDetail(code, { workspace = '工具开发组', body = '正文', attachments = [] } = {}) {
+function storyDetail(code, { workspace = 'example-workspace', body = '正文', attachments = [] } = {}) {
   return {
     id: `issue-${code}`,
     code,
@@ -129,10 +129,10 @@ test('编号集合：一个都没有、超过上限都明确失败', () => {
 test('批次名列出全部编号；装不下时退化成「首条 等 N 条」而不是截断', () => {
   assert.equal(buildBatchName('MCP 评审', ['US-1']), 'MCP 评审：US-1')
   assert.equal(buildBatchName('MCP 评审', ['US-1', 'US-2']), 'MCP 评审：US-1、US-2')
-  const many = Array.from({ length: 20 }, (_, i) => `US-2026-04240${i}`)
+  const many = Array.from({ length: 20 }, (_, i) => `US-2099-04240${i}`)
   const name = buildBatchName('MCP 评审', many)
   assert.ok(name.length <= 120, `批次名不能超过 120 字符，实际 ${name.length}`)
-  assert.equal(name, 'MCP 评审：US-2026-042400 等 20 条')
+  assert.equal(name, 'MCP 评审：US-2099-042400 等 20 条')
 })
 
 // ------------------------------------------------------------------ 提交落库
@@ -140,8 +140,8 @@ test('批次名列出全部编号；装不下时退化成「首条 等 N 条」�
 test('多条需求落进同一个批次、同一张导入单', async () => {
   const client = fakeClient()
   const receipt = await submitRequirementReview(client, CONFIG, {
-    story_codes: ['US-2026-042423', 'US-2026-042424'],
-    workspace_name: '工具开发组',
+    story_codes: ['US-2099-042423', 'US-2099-042424'],
+    workspace_name: 'example-workspace',
     branch: 'release',
     commit_window_days: 14,
   })
@@ -152,9 +152,9 @@ test('多条需求落进同一个批次、同一张导入单', async () => {
   )
   assert.equal(inserts.length, 1, '一次调用只能建一个批次')
   assert.equal(imports.length, 1, '一次调用只能下一张导入单')
-  assert.deepEqual(imports[0].args.p_story_codes, ['US-2026-042423', 'US-2026-042424'])
-  assert.equal(inserts[0].row.name, 'MCP 评审：US-2026-042423、US-2026-042424')
-  assert.deepEqual(receipt.story_codes, ['US-2026-042423', 'US-2026-042424'])
+  assert.deepEqual(imports[0].args.p_story_codes, ['US-2099-042423', 'US-2099-042424'])
+  assert.equal(inserts[0].row.name, 'MCP 评审：US-2099-042423、US-2099-042424')
+  assert.deepEqual(receipt.story_codes, ['US-2099-042423', 'US-2099-042424'])
   assert.equal(receipt.story_code, null, '多条时不该伪装成某一条')
 })
 
@@ -162,7 +162,7 @@ test('发布周期按调用方指定的值落库（此前这个参数被丢掉�
   const client = fakeClient()
   const receipt = await submitRequirementReview(client, CONFIG, {
     story_codes: ['US-1'],
-    workspace_name: '工具开发组',
+    workspace_name: 'example-workspace',
     branch: 'release',
     commit_window_days: 14,
     release_cycle: '20261231',
@@ -177,8 +177,8 @@ test('同组多条：逐条核对，但该组的需求列表只查一次', async
     details: { 'US-1': storyDetail('US-1'), 'US-2': storyDetail('US-2') },
     list: {
       items: [
-        { code: 'US-1', iteration: '202610-1', release_window: 'R20261106', status: '需求编写完成' },
-        { code: 'US-2', iteration: '202610-1', release_window: 'R20261106', status: '计划' },
+        { code: 'US-1', iteration: '202610-1', release_window: 'R20991106', status: '需求编写完成' },
+        { code: 'US-2', iteration: '202610-1', release_window: 'R20991106', status: '计划' },
       ],
       total: 2,
       pages: 1,
@@ -187,24 +187,24 @@ test('同组多条：逐条核对，但该组的需求列表只查一次', async
   })
   const outcome = await preflightRequirements(linky, { story_codes: ['US-1', 'US-2'] })
   assert.equal(outcome.status, PREFLIGHT_VERIFIED)
-  assert.equal(outcome.workspaceName, '工具开发组')
+  assert.equal(outcome.workspaceName, 'example-workspace')
   assert.deepEqual(outcome.entries.map((entry) => entry.story_code), ['US-1', 'US-2'])
-  assert.equal(outcome.entries[0].story.release_window, 'R20261106')
-  assert.deepEqual(linky.calls.listStories, ['工具开发组'], '同一个组不许查两遍')
+  assert.equal(outcome.entries[0].story.release_window, 'R20991106')
+  assert.deepEqual(linky.calls.listStories, ['example-workspace'], '同一个组不许查两遍')
 })
 
 test('跨项目组：拒绝提交，并逐条说明各自属于哪个组', async () => {
   const linky = fakeLinky({
     details: {
-      'US-1': storyDetail('US-1', { workspace: '工具开发组' }),
-      'US-2': storyDetail('US-2', { workspace: '平台开发组' }),
+      'US-1': storyDetail('US-1', { workspace: 'example-workspace' }),
+      'US-2': storyDetail('US-2', { workspace: 'platform-example' }),
     },
   })
   const outcome = await preflightRequirements(linky, { story_codes: ['US-1', 'US-2'] })
   assert.equal(outcome.status, PREFLIGHT_REJECTED)
   assert.equal(outcome.reason.code, 'WORKSPACE_MIXED')
-  assert.match(outcome.reason.message, /US-1 → 工具开发组/)
-  assert.match(outcome.reason.message, /US-2 → 平台开发组/)
+  assert.match(outcome.reason.message, /US-1 → example-workspace/)
+  assert.match(outcome.reason.message, /US-2 → platform-example/)
 })
 
 test('有编号确实不存在：整次拒绝，不替使用者剔掉那条照常提交', async () => {
@@ -238,7 +238,7 @@ test('核对总预算用完：剩下的如实标成"没核对"，不假装核对
   assert.equal(outcome.entries[1].reason.code, PREFLIGHT_BUDGET_EXCEEDED)
   assert.equal(linky.calls.getStory.length, 1, '预算用完之后不该再打上游')
   // 没核对成的那条不能把整次提交变成"核对过"，但也不该阻断 —— 项目组仍取自核对成功的那条。
-  assert.equal(outcome.workspaceName, '工具开发组')
+  assert.equal(outcome.workspaceName, 'example-workspace')
   assert.equal(outcome.reason.code, 'PREFLIGHT_PARTIAL')
 })
 
@@ -255,12 +255,12 @@ test('令牌绑定编号集合：顺序无关，增删一条即拒收', () => {
   const signer = new ConfirmationSigner({ secret: 'x'.repeat(32) })
   const token = signer.issue({
     story_codes: ['US-1', 'US-2'],
-    workspace_name: '工具开发组',
+    workspace_name: 'example-workspace',
     branch: 'release',
     commit_window_days: 14,
     verification: 'VERIFIED',
   })
-  const expected = { workspace_name: '工具开发组', branch: 'release', commit_window_days: 14 }
+  const expected = { workspace_name: 'example-workspace', branch: 'release', commit_window_days: 14 }
 
   // 顺序不同不算改：导入单自己也会 distinct … order by code。
   assert.deepEqual(
@@ -287,8 +287,8 @@ test('两步提交：卡片列出两条需求与条数，确认后只建一个�
   const client = fakeClient()
   const linky = fakeLinky({
     details: {
-      'US-2026-042423': storyDetail('US-2026-042423'),
-      'US-2026-042424': storyDetail('US-2026-042424', { body: '', attachments: [] }),
+      'US-2099-042423': storyDetail('US-2099-042423'),
+      'US-2099-042424': storyDetail('US-2099-042424', { body: '', attachments: [] }),
     },
     list: { items: [], total: 0, pages: 1, complete: false },
   })
@@ -300,16 +300,16 @@ test('两步提交：卡片列出两条需求与条数，确认后只建一个�
   })
 
   const first = await registry.call(TOOL_NAME, {
-    story_codes: ['US-2026-042423', 'US-2026-042424'],
+    story_codes: ['US-2099-042423', 'US-2099-042424'],
   }, { caller: 'alice' })
   assert.equal(first.isError, false)
   const card = first.content[0].text
   assert.match(card, /还没有提交/)
   assert.match(card, /2 条需求/)
-  assert.match(card, /US-2026-042423/)
-  assert.match(card, /US-2026-042424/)
+  assert.match(card, /US-2099-042423/)
+  assert.match(card, /US-2099-042424/)
   // 逐条提醒必须指明是哪一条，否则"正文为空"落在两条上无从判断该补哪一个。
-  assert.match(card, /US-2026-042424：正文为空且没有附件/)
+  assert.match(card, /US-2099-042424：正文为空且没有附件/)
   assert.equal(
     client.calls.length,
     0,
@@ -321,7 +321,7 @@ test('两步提交：卡片列出两条需求与条数，确认后只建一个�
 
   const second = await registry.call(
     TOOL_NAME,
-    { story_codes: ['US-2026-042424', 'US-2026-042423'], confirmation_token: token },
+    { story_codes: ['US-2099-042424', 'US-2099-042423'], confirmation_token: token },
     { caller: 'alice' },
   )
   assert.equal(second.isError, false)
@@ -333,7 +333,7 @@ test('两步提交：卡片列出两条需求与条数，确认后只建一个�
   const importCall = client.calls.find(
     (call) => call.name === 'request_linky_batch_import_for_analysis',
   )
-  assert.deepEqual(importCall.args.p_story_codes, ['US-2026-042423', 'US-2026-042424'])
+  assert.deepEqual(importCall.args.p_story_codes, ['US-2099-042423', 'US-2099-042424'])
   assert.equal(
     client.calls.filter((call) => call.kind === 'insert').length,
     1,
@@ -346,12 +346,12 @@ test('短编号不能跨调用身份或被改写，被拒后原调用身份仍�
   const registry = createToolRegistry({
     client, config: CONFIG, confirmations: new ConfirmationSigner(),
     linky: fakeLinky({ details: {
-      'US-2026-042423': storyDetail('US-2026-042423'),
-      'US-2026-042424': storyDetail('US-2026-042424'),
+      'US-2099-042423': storyDetail('US-2099-042423'),
+      'US-2099-042424': storyDetail('US-2099-042424'),
     } }),
   })
   const first = await registry.call(TOOL_NAME, {
-    story_codes: ['US-2026-042423', 'US-2026-042424'],
+    story_codes: ['US-2099-042423', 'US-2099-042424'],
   }, { caller: 'alice' })
   const token = /confirmation_token:\s*(\S+)/.exec(first.content[0].text)?.[1]
   assert.match(token, /^v2\.[A-Za-z0-9_-]{32}$/)
@@ -371,8 +371,8 @@ test('跨组提交被工具层拒绝，且平台上没有任何批次', async ()
   const client = fakeClient()
   const linky = fakeLinky({
     details: {
-      'US-1': storyDetail('US-1', { workspace: '工具开发组' }),
-      'US-2': storyDetail('US-2', { workspace: '平台开发组' }),
+      'US-1': storyDetail('US-1', { workspace: 'example-workspace' }),
+      'US-2': storyDetail('US-2', { workspace: 'platform-example' }),
     },
   })
   const registry = createToolRegistry({

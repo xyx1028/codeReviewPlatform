@@ -30,8 +30,8 @@ begin
   insert into public.developer_git_identity(
     developer_identity_id,provider,email_fingerprint,masked_email,email_domain,
     author_name_aliases,gitlab_username,verification_status)
-  values(v_dev,'git',repeat('a',64),'p***@kingdee.com','kingdee.com',
-    array['old','older'],'yuxuan_xue','VERIFIED') returning id into v_git;
+  values(v_dev,'git',repeat('a',64),'p***@example.com','example.com',
+    array['old','older'],'test_user','VERIFIED') returning id into v_git;
 
   ----------------------------------------------------------------------------
   -- 1. 回归：清空别名不再撞 NOT NULL（这是 20260920053820 的缺陷）
@@ -39,7 +39,7 @@ begin
   perform set_config('request.jwt.claims',json_build_object(
     'sub',v_owner::text,'role','authenticated')::text,true);
   set local role authenticated;
-  v_result:=public.update_my_git_identity_details(v_git,array[]::text[],'yuxuan_xue',1);
+  v_result:=public.update_my_git_identity_details(v_git,array[]::text[],'test_user',1);
   reset role;
   perform pg_temp.assert(v_result->'author_name_aliases'=jsonb_build_array(),
     'clearing every alias now succeeds and returns an empty list');
@@ -51,7 +51,7 @@ begin
   perform set_config('request.jwt.claims',json_build_object(
     'sub',v_owner::text,'role','authenticated')::text,true);
   set local role authenticated;
-  v_result:=public.update_my_git_identity_details(v_git,null,'yuxuan_xue',null);
+  v_result:=public.update_my_git_identity_details(v_git,null,'test_user',null);
   reset role;
   perform pg_temp.assert(v_result->'author_name_aliases'=jsonb_build_array(),
     'passing NULL means the same as passing an empty array');
@@ -70,10 +70,10 @@ begin
     'sub',v_owner::text,'role','authenticated')::text,true);
   set local role authenticated;
   v_result:=public.update_my_git_identity_details(
-    v_git,array['  薛宇轩 ','薛宇轩','','yuxuan_xue'],'yuxuan_xue',null);
+    v_git,array['  示例用户 ','示例用户','','test_user'],'test_user',null);
   reset role;
   perform pg_temp.assert(
-    v_result->'author_name_aliases'=jsonb_build_array('yuxuan_xue','薛宇轩'),
+    v_result->'author_name_aliases'=jsonb_build_array('test_user','示例用户'),
     'trim / de-duplicate / drop blanks still happen, in a stable order');
   perform set_config('request.jwt.claims',json_build_object(
     'sub',v_owner::text,'role','authenticated')::text,true);
@@ -113,7 +113,7 @@ begin
       'the empty array does not sneak past that guard');
   end;
   -- 但保留 GitLab 用户名就可以清别名：那行还有东西可匹配
-  v_result:=public.update_my_git_identity_details(v_alias_only,array[]::text[],'yuxuan_xue',null);
+  v_result:=public.update_my_git_identity_details(v_alias_only,array[]::text[],'test_user',null);
   reset role;
   perform pg_temp.assert(v_result->'author_name_aliases'=jsonb_build_array(),
     'clearing aliases is allowed once another matchable field remains');

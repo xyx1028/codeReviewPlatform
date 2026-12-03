@@ -1,7 +1,7 @@
 /**
  * 提交前校验与确认门禁（V1.56）。
  *
- * 这一组盯的是一个真实事故：使用者把项目组说成「工具组」（真名「工具开发组」），
+ * 这一组盯的是一个真实事故：使用者把项目组说成「工具组」（真名「example-workspace」），
  * MCP 照常受理、建了批次、回了"✅ 已成功受理"，几十秒后 Worker 整单失败。
  * 所以这里的每条断言都在问同一个问题 —— **在真的建批次之前，平台有没有把话说准。**
  *
@@ -33,13 +33,13 @@ const CONFIG = {
 /** 一条真实形状的详情响应（字段名取自 /stories/help 与 worker mapping.ts）。 */
 const STORY_DETAIL = {
   id: '11111111-1111-4111-8111-111111111111',
-  code: 'US-2026-017341',
+  code: 'US-2099-017341',
   title: 'MCP 提交评审时校验需求',
   workspace_id: '22222222-2222-4222-8222-222222222222',
-  workspace_name: '工具开发组',
+  workspace_name: 'example-workspace',
   status_label: '开发中',
   iteration: '202610-3（1013-1017）',
-  release_window: 'R20261017',
+  release_window: 'R20991017',
   subject: '【MCP】能力增强与体验优化',
   description: '',
   field_values: { gf_description: '验收标准：提交前必须核对项目组。'.repeat(3) },
@@ -96,7 +96,7 @@ function platformStub() {
 }
 
 const SUBMIT_ARGS = {
-  story_code: 'US-2026-017341',
+  story_code: 'US-2099-017341',
   branch: 'feature_dev',
   commit_window_days: 7,
 }
@@ -112,7 +112,7 @@ test('上游错误响应的 detail 必须保留：那才是可操作的那句话
     extractDetail('{"detail":"Linky 返回错误（401）：invalid token"}'),
     'Linky 返回错误（401）：invalid token',
   )
-  assert.equal(extractDetail('{"detail":"未找到用户故事: US-2026-017341"}'), '未找到用户故事: US-2026-017341')
+  assert.equal(extractDetail('{"detail":"未找到用户故事: US-2099-017341"}'), '未找到用户故事: US-2099-017341')
   // 不是 JSON（网关 HTML）时截一段原文，同样比"HTTP 400"有用。
   assert.match(extractDetail('<html><body>502 Bad Gateway</body></html>'), /502 Bad Gateway/)
   assert.equal(extractDetail(''), null)
@@ -129,10 +129,10 @@ test('凭据失效要和普通 4xx 分开：处置完全不同', () => {
 
 test('详情响应 → 确认卡片字段：正文只报字数，不回正文内容', () => {
   const story = describeStory(STORY_DETAIL)
-  assert.equal(story.story_code, 'US-2026-017341')
-  assert.equal(story.workspace_name, '工具开发组')
+  assert.equal(story.story_code, 'US-2099-017341')
+  assert.equal(story.workspace_name, 'example-workspace')
   assert.equal(story.status_label, '开发中')
-  assert.equal(story.release_window, 'R20261017')
+  assert.equal(story.release_window, 'R20991017')
   assert.equal(story.attachment_count, 1)
   assert.deepEqual(story.dev_owners, ['李四'])
   assert.ok(story.body_chars > 0)
@@ -144,29 +144,29 @@ test('详情响应 → 确认卡片字段：正文只报字数，不回正文内
 // ---------------------------------------------------------------- 校验结论
 
 test('只给需求编号就能反查出真实项目组', async () => {
-  const outcome = await preflightRequirement(linkyStub(), { story_code: 'US-2026-017341' })
+  const outcome = await preflightRequirement(linkyStub(), { story_code: 'US-2099-017341' })
   assert.equal(outcome.status, PREFLIGHT_VERIFIED)
-  assert.equal(outcome.resolved.workspace_name, '工具开发组')
+  assert.equal(outcome.resolved.workspace_name, 'example-workspace')
   const note = outcome.corrections.find((item) => item.field === 'workspace_name')
   assert.match(note.note, /反查/)
 })
 
 test('项目组给错时明确写出"你给的"与"实际是"，并按实际值提交', async () => {
   const outcome = await preflightRequirement(linkyStub(), {
-    story_code: 'US-2026-017341',
+    story_code: 'US-2099-017341',
     workspace_name: '工具组',
   })
   assert.equal(outcome.status, PREFLIGHT_VERIFIED)
   const correction = outcome.corrections.find((item) => item.field === 'workspace_name')
   assert.equal(correction.given, '工具组')
-  assert.equal(correction.resolved, '工具开发组')
-  assert.equal(outcome.resolved.workspace_name, '工具开发组')
+  assert.equal(correction.resolved, 'example-workspace')
+  assert.equal(outcome.resolved.workspace_name, 'example-workspace')
 })
 
 test('项目组本来就对时不产生无意义的"更正"噪音', async () => {
   const outcome = await preflightRequirement(linkyStub(), {
-    story_code: 'US-2026-017341',
-    workspace_name: '工具开发组',
+    story_code: 'US-2099-017341',
+    workspace_name: 'example-workspace',
   })
   assert.equal(outcome.status, PREFLIGHT_VERIFIED)
   assert.equal(outcome.corrections.length, 0)
@@ -175,13 +175,13 @@ test('项目组本来就对时不产生无意义的"更正"噪音', async () => 
 test('需求编号不存在 = 确定的坏参数，结论必须是拒绝', async () => {
   const outcome = await preflightRequirement(
     linkyStub({
-      error: new LinkyLookupError('未找到用户故事: US-2026-017341', {
+      error: new LinkyLookupError('未找到用户故事: US-2099-017341', {
         code: 'LINKY_STORY_NOT_FOUND',
         status: 404,
       }),
       healthy: true,
     }),
-    { story_code: 'US-2026-017341' },
+    { story_code: 'US-2099-017341' },
   )
   assert.equal(outcome.status, PREFLIGHT_REJECTED)
   assert.equal(outcome.reason.code, 'STORY_NOT_FOUND')
@@ -193,13 +193,13 @@ test('上游本身不正常时，"查不到"不可信 —— 不许把真实需�
   // 此刻拒绝提交等于告诉使用者"你的编号写错了"，而他的编号是对的。
   const outcome = await preflightRequirement(
     linkyStub({
-      error: new LinkyLookupError('未找到用户故事: US-2026-017341', {
+      error: new LinkyLookupError('未找到用户故事: US-2099-017341', {
         code: 'LINKY_STORY_NOT_FOUND',
         status: 404,
       }),
       healthy: false,
     }),
-    { story_code: 'US-2026-017341' },
+    { story_code: 'US-2099-017341' },
   )
   assert.notEqual(outcome.status, PREFLIGHT_REJECTED)
   assert.equal(outcome.status, PREFLIGHT_UNVERIFIED)
@@ -216,7 +216,7 @@ test('上游凭据失效 = 校验做不到，不是坏参数；并且要说清�
         unverifiable: true,
       }),
     }),
-    { story_code: 'US-2026-017341' },
+    { story_code: 'US-2099-017341' },
   )
   assert.equal(outcome.status, PREFLIGHT_UNVERIFIED)
   assert.match(outcome.reason.message, /不是你的网络问题/)
@@ -227,14 +227,14 @@ test('上游凭据失效 = 校验做不到，不是坏参数；并且要说清�
 test('MCP 不在内网（连不上）时不阻断，但如实标成未校验', async () => {
   const outcome = await preflightRequirement(
     linkyStub({ error: new LinkyLookupError('连不上', { code: 'LINKY_UNREACHABLE', unverifiable: true }) }),
-    { story_code: 'US-2026-017341' },
+    { story_code: 'US-2099-017341' },
   )
   assert.equal(outcome.status, PREFLIGHT_UNVERIFIED)
   assert.match(outcome.reason.message, /无法核对/)
 })
 
 test('服务端没配 Linky 地址时校验整体关闭，且不假装查过', async () => {
-  const outcome = await preflightRequirement(null, { story_code: 'US-2026-017341' })
+  const outcome = await preflightRequirement(null, { story_code: 'US-2099-017341' })
   assert.equal(outcome.status, PREFLIGHT_UNVERIFIED)
   assert.equal(outcome.reason.code, 'PREFLIGHT_DISABLED')
 })
@@ -244,7 +244,7 @@ test('正文与附件都空时提醒结论会弱，但不拦（V1.20 起不设�
     linkyStub({
       story: { ...STORY_DETAIL, field_values: {}, description: '', attachments: [] },
     }),
-    { story_code: 'US-2026-017341', workspace_name: '工具开发组' },
+    { story_code: 'US-2099-017341', workspace_name: 'example-workspace' },
   )
   assert.equal(outcome.status, PREFLIGHT_VERIFIED)
   const note = outcome.corrections.find((item) => item.field === 'requirement_content')
@@ -257,7 +257,7 @@ test('令牌与四个关键参数绑定：改任何一个都失效', () => {
   const signer = new ConfirmationSigner()
   const base = {
     story_code: 'US-1',
-    workspace_name: '工具开发组',
+    workspace_name: 'example-workspace',
     branch: 'feature_dev',
     commit_window_days: 7,
     verification: 'VERIFIED',
@@ -347,7 +347,7 @@ test('没带令牌的提交绝不建批次，只回确认卡片与令牌', async
 
   assert.equal(inserted(client), false, '确认之前不许在平台上建任何批次')
   assert.match(result.content[0].text, /还没有提交/)
-  assert.match(result.content[0].text, /工具开发组/)
+  assert.match(result.content[0].text, /example-workspace/)
   assert.match(result.content[0].text, /你给的是「工具组」/)
   assert.match(result.content[0].text, /confirmation_token: v2\.[A-Za-z0-9_-]{32}/)
   assert.match(result.content[0].text, /不要自行带上令牌提交/)
@@ -382,7 +382,7 @@ test('带上第一步给的令牌才真正提交，且用的是纠正后的项�
     (call) => call.kind === 'rpc' && call.name === 'request_linky_batch_import_for_analysis',
   )
   assert.ok(importCall)
-  assert.match(second.content[0].text, /项目组：工具开发组/)
+  assert.match(second.content[0].text, /项目组：example-workspace/)
 })
 
 test('需求不存在时，提交被拒且平台上没有任何批次', async () => {
@@ -433,15 +433,15 @@ test('令牌与本次参数不符时拒绝提交（防止拿 A 的确认去提�
     confirmations,
   })
   const token = confirmations.issue({
-    story_code: 'US-2026-000001',
-    workspace_name: '工具开发组',
+    story_code: 'US-2099-000001',
+    workspace_name: 'example-workspace',
     branch: 'feature_dev',
     commit_window_days: 7,
     verification: 'VERIFIED',
   })
   const result = await registry.call(TOOL_NAME, {
     ...SUBMIT_ARGS,
-    workspace_name: '工具开发组',
+    workspace_name: 'example-workspace',
     confirmation_token: token,
   })
   assert.equal(result.isError, true)
@@ -464,14 +464,14 @@ test('校验没做成时，确认卡片与回执都必须如实写明"没核对�
     }),
     confirmations,
   })
-  const first = await registry.call(TOOL_NAME, { ...SUBMIT_ARGS, workspace_name: '工具开发组' })
+  const first = await registry.call(TOOL_NAME, { ...SUBMIT_ARGS, workspace_name: 'example-workspace' })
   assert.match(first.content[0].text, /没能核对成功/)
   assert.match(first.content[0].text, /invalid token/)
 
   const token = /confirmation_token: (\S+)/.exec(first.content[0].text)[1]
   const second = await registry.call(TOOL_NAME, {
     ...SUBMIT_ARGS,
-    workspace_name: '工具开发组',
+    workspace_name: 'example-workspace',
     confirmation_token: token,
   })
   assert.equal(second.isError, false)
@@ -490,12 +490,12 @@ test('lookup_requirement 只读：不建批次、不花额度', async () => {
   })
   const result = await registry.call(
     LOOKUP_TOOL_NAME,
-    { story_code: 'US-2026-017341', workspace_name: '工具组' },
+    { story_code: 'US-2099-017341', workspace_name: '工具组' },
     { caller: 'alice' },
   )
   assert.equal(inserted(client), false)
   assert.equal(client.calls.length, 0, '只读查询不该碰平台接口')
-  assert.match(result.content[0].text, /工具开发组/)
+  assert.match(result.content[0].text, /example-workspace/)
   assert.match(result.content[0].text, /需求名称：MCP 提交评审时校验需求/)
   assert.match(result.content[0].text, /测试负责人：王五/)
 })
@@ -507,7 +507,7 @@ test('lookup_requirement 不给分支/窗口时按默认值签令牌（V1.63）'
     linky: linkyStub(),
     confirmations: new ConfirmationSigner(),
   })
-  const result = await registry.call(LOOKUP_TOOL_NAME, { story_code: 'US-2026-017341' })
+  const result = await registry.call(LOOKUP_TOOL_NAME, { story_code: 'US-2099-017341' })
   const text = result.content[0].text
   // 默认值必须签得出令牌 —— 否则用户还得先回答两个他未必在意的问题才能开始。
   assert.match(text, /confirmation_token: v2\.[A-Za-z0-9_-]{32}/)
@@ -528,7 +528,7 @@ test('lookup_requirement 带齐分支与窗口时直接签出可提交的令牌'
     confirmations: new ConfirmationSigner(),
   })
   const lookup = await registry.call(LOOKUP_TOOL_NAME, {
-    story_code: 'US-2026-017341',
+    story_code: 'US-2099-017341',
     workspace_name: '工具组',
     branch: 'feature_dev',
     commit_window_days: 7,

@@ -6,7 +6,7 @@
  *
  * **选定项目组后一次把该组需求全部取回，筛选与分页都在本地做。** 上游 `/stories` 只认
  * `workspace_name` 与 `assignee_name` 两个过滤参数，没有发布窗口／状态；之前看板按上游
- * page/page_size 取一页，就只能拿这一页的值去填下拉、也只能筛这一页 —— 选 `R20261106`
+ * page/page_size 取一页，就只能拿这一页的值去填下拉、也只能筛这一页 —— 选 `R20991106`
  * 得到的是"第 1 页里属于该窗口的那几条"，而不是该组全部属于该窗口的需求，且下一页存在的
  * 窗口在下拉里根本看不到。按组整体加载（每页 200，实测 275 条的组 2 个请求）是唯一能让
  * 发布窗口这类上游不支持的维度拿到真实全组口径的做法，导入页本来就是这么做的。
@@ -455,7 +455,7 @@ export function LinkyStoryPicker(props: LinkyStoryPickerProps) {
           description={
             <Space direction="vertical" size={4}>
               <span>{loadError instanceof Error ? loadError.message : String(loadError)}</span>
-              <Text type="secondary">接口地址：{linkyApiBase()}</Text>
+              <Text type="secondary">接口地址：{linkyApiBase() ?? '未配置，集成已停用'}</Text>
             </Space>
           }
           action={<Button size="small" onClick={refresh}>重试</Button>}

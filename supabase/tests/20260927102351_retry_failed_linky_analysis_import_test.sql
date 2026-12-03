@@ -57,7 +57,7 @@ begin
   );
 
   v_request := public.request_linky_batch_import_for_analysis(
-    v_batch, '平台开发组', array['US-V132-001', 'US-V132-002'], null, 'R20261016', 14
+    v_batch, 'platform-example', array['US-V132-001', 'US-V132-002'], null, 'R20991016', 14
   );
 
   set local role service_role;
@@ -104,8 +104,8 @@ begin
   perform pg_temp.assert(v_retry = v_request, 'retry reuses the same import request instead of creating a duplicate');
   perform pg_temp.assert(
     (select status = 'QUEUED'
-        and workspace_name = '平台开发组'
-        and release_window = 'R20261016'
+        and workspace_name = 'platform-example'
+        and release_window = 'R20991016'
         and story_codes = array['US-V132-001', 'US-V132-002']
         and analysis_context_version = 2
         and commit_window_days = 14

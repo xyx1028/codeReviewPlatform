@@ -22,7 +22,7 @@ usage() {
 
 示例：
   bash deploy/supabase-selfhost/scripts/release.sh --apply \
-    --image mirrors.kingdee.com/kingdee/lingee/patch/kwork-code-review:release_202610161013071
+    --image mirrors.example.com/example/code-review-platform:release_202610161013071
 
 参数：
   --dry-run                 仅预览数据库迁移并校验配置（默认）
@@ -32,7 +32,7 @@ usage() {
   -h, --help                显示帮助
 
 注意：真实发布仍会在 Supabase CLI 处要求确认数据库迁移。自动选镜像只筛选
-      kingdee/lingee/patch/kwork-code-review 的 release_数字标签，不会选 cache 镜像。
+      example/code-review-platform 的 release_数字标签，不会选 cache 镜像。
 USAGE
 }
 
@@ -49,19 +49,22 @@ done
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 repo_dir="$(cd -- "$script_dir/../../.." && pwd)"
 script_path="$script_dir/$(basename -- "${BASH_SOURCE[0]}")"
-supabase_dir="${CRP_SUPABASE_DIR:-/home/kduser/crp/supabase}"
-web_runtime_config="${CRP_WEB_RUNTIME_CONFIG:-/home/kduser/crp/web/runtime-config.js}"
+supabase_dir="${CRP_SUPABASE_DIR:-/home/deployer/crp/supabase}"
+web_runtime_config="${CRP_WEB_RUNTIME_CONFIG:-/home/deployer/crp/web/runtime-config.js}"
 worker_env_file="${CRP_WORKER_ENV_FILE:-.docker/worker.selfhost.env}"
 mcp_config_file="${CRP_MCP_CONFIG_FILE:-$repo_dir/.docker/mcp.selfhost.env}"
 if [[ "$mcp_config_file" != /* ]]; then
   mcp_config_file="$repo_dir/$mcp_config_file"
 fi
-state_file="${CRP_RELEASE_STATE_FILE:-/home/kduser/crp/last-release.env}"
-expected_origin='https://git.kingdee.com/kwork-code-review/kwork-code-review.git'
-nexus_api="${CRP_NEXUS_API:-https://mirrors.kingdee.com/service/rest/v1/search}"
+state_file="${CRP_RELEASE_STATE_FILE:-/home/deployer/crp/last-release.env}"
+expected_origin="${CRP_RELEASE_EXPECTED_ORIGIN:-$(git -C "$repo_dir" remote get-url origin 2>/dev/null || true)}"
+release_branch="${CRP_RELEASE_BRANCH:-release}"
+[[ -n "$expected_origin" ]] || { echo '无法确定 origin；请设置 CRP_RELEASE_EXPECTED_ORIGIN。' >&2; exit 1; }
+git check-ref-format --branch "$release_branch" >/dev/null || { echo 'CRP_RELEASE_BRANCH 不是合法分支名。' >&2; exit 1; }
+nexus_api="${CRP_NEXUS_API:-https://mirrors.example.com/service/rest/v1/search}"
 nexus_repository="${CRP_NEXUS_REPOSITORY:-docker-hosted}"
-nexus_component='kingdee/lingee/patch/kwork-code-review'
-nexus_registry='mirrors.kingdee.com'
+nexus_component='example/code-review-platform'
+nexus_registry='mirrors.example.com'
 
 for command_name in git docker flock curl sha256sum python3; do
   command -v "$command_name" >/dev/null || { echo "缺少命令：$command_name" >&2; exit 1; }
@@ -120,7 +123,7 @@ fi
 cd "$repo_dir"
 [[ "$(git rev-parse --show-toplevel)" == "$repo_dir" ]] || { echo '脚本必须从应用仓库工作树运行。' >&2; exit 1; }
 [[ "$(git remote get-url origin 2>/dev/null || true)" == "$expected_origin" ]] || {
-  echo "origin 不是预期的 GitLab 仓库：$(git remote get-url origin 2>/dev/null || echo 未设置)" >&2
+  echo "origin 不是预期的发布仓库：$(git remote get-url origin 2>/dev/null || echo 未设置)" >&2
   exit 1
 }
 
@@ -192,16 +195,17 @@ sync_release() {
 
   local before_hash after_hash
   before_hash="$(sha256sum "$script_path" | awk '{print $1}')"
-  echo '同步 GitLab release（首次可能提示输入一次账号和密码）…'
-  git_cached fetch origin release
-  git checkout release
-  git merge --ff-only origin/release
+  echo "同步发布分支 $release_branch（首次可能提示输入一次账号和密码）…"
+  git_cached fetch origin "$release_branch"
+  git checkout "$release_branch"
+  git merge --ff-only "origin/$release_branch"
   after_hash="$(sha256sum "$script_path" | awk '{print $1}')"
 
   # 让“脚本也更新”成为同一次发布的一部分；最多重启一次，避免循环。
   if [[ "$before_hash" != "$after_hash" && "${CRP_RELEASE_REEXEC:-}" != 1 ]]; then
     echo '总发布脚本已随 release 更新，使用新版本继续本次发布…'
-    exec env CRP_RELEASE_REEXEC=1 bash "$script_path" --apply --image "$image" --worker-timeout "$worker_timeout"
+    exec env CRP_RELEASE_REEXEC=1 CRP_RELEASE_BRANCH="$release_branch" CRP_RELEASE_EXPECTED_ORIGIN="$expected_origin" \
+      bash "$script_path" --apply --image "$image" --worker-timeout "$worker_timeout"
   fi
 }
 
@@ -282,7 +286,8 @@ EOF_STATE
 if [[ "$mode" == '--dry-run' ]]; then
   echo "预览模式：当前应用代码版本 $(git rev-parse --short HEAD)，不会同步工作树或更新容器。"
   validate_compose
-  bash deploy/supabase-selfhost/scripts/apply-migrations.sh --dry-run
+  CRP_RELEASE_BRANCH="$release_branch" CRP_RELEASE_EXPECTED_ORIGIN="$expected_origin" \
+    bash deploy/supabase-selfhost/scripts/apply-migrations.sh --dry-run
   echo '预览完成。确认后执行相同命令并把 --dry-run 改为 --apply。'
   exit 0
 fi
@@ -292,7 +297,8 @@ validate_compose
 
 echo "开始发布应用镜像：$image"
 echo '第 1/5 步：数据库增量迁移与 Edge Functions…'
-bash deploy/supabase-selfhost/scripts/apply-migrations.sh --apply
+CRP_RELEASE_BRANCH="$release_branch" CRP_RELEASE_EXPECTED_ORIGIN="$expected_origin" \
+  bash deploy/supabase-selfhost/scripts/apply-migrations.sh --apply
 
 echo '第 2/5 步：拉取同一应用镜像供 Worker、Web 与 MCP 使用…'
 worker_compose pull worker

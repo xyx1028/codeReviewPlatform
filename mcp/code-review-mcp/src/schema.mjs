@@ -155,7 +155,7 @@ function validateValue(schema, value, path, violations) {
       violations.push(
         new SchemaViolation({
           path,
-          message: '必须是数组（例如 ["US-2026-000001","US-2026-000002"]）',
+          message: '必须是数组（例如 ["US-2099-000001","US-2099-000002"]）',
           expected: 'array',
           received: `${jsonType(value)} ${describeValue(value)}`,
         }),

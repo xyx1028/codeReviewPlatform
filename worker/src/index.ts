@@ -819,7 +819,7 @@ export function gitEmailDiscoveryErrorCode(error: unknown): string {
 /**
  * V1.13：执行一次"用 GitLab 用户名反查提交邮箱"。
  *
- * 只有本地 Worker 能做这件事：`git.kingdee.com` 在内网，Supabase 云端访问不到。
+ * 只有本地 Worker 能做这件事：`git.example.com` 在内网，Supabase 云端访问不到。
  * 明文邮箱在这里出现（GitLab 响应里就有），但不写日志、不落盘，只通过
  * complete RPC 交给数据库算 HMAC —— 与既有身份匹配链路同一条边界。
  */

@@ -168,10 +168,11 @@ Worker 主动轮询 Supabase，不监听入站端口。每个 Story Task attempt
 | `SUPABASE_SERVICE_ROLE_KEY` | 是 | — | 仅 Worker 使用，禁止进入浏览器 |
 | `WORKER_ID` | 是 | — | 每副本唯一；compose 由容器 hostname 生成 |
 | `GIT_AUTH_MODE` | 否 | `local` | `local` 或 `token` |
-| `GITLAB_BASE_URL` | 否 | `https://git.kingdee.com` | 仅允许无凭据、无 path/query/hash 的 HTTP(S) origin |
+| `GITLAB_BASE_URL` | 否 | `https://git.example.com` | 仅允许无凭据、无 path/query/hash 的 HTTP(S) origin |
+| `CRP_REPOSITORY_CATALOG_JSON` | 否 | — | 测试／高级 Worker 目录覆盖；必须与数据库迁移使用同一清单，普通部署不要设置 |
 | `GITLAB_DEPLOY_USER` | token 模式 | — | 只读 Deploy 用户 |
 | `GITLAB_DEPLOY_TOKEN` | token 模式 | — | 只读 Deploy Token |
-| `WORKSPACE_ROOT` | 否 | `/workspace/jobs` | 当前只用于 Worker instance lock，不存 Task 源码 |
+| `WORKSPACE_ROOT` | 否 | `/workspace/jobs` | 当前只用于 Worker instance lock，不存 Task 源码；本机直跑用 `worker.local.env.example` 覆盖为项目内目录 |
 | `CODE_CACHE_ROOT` | 否 | `/workspace/cache` | 精确 Commit 快照 cache |
 | `AGENT_ATTEMPTS_ROOT` | 否 | `/workspace/agent-attempts` | 每 attempt 私有 `DSH_HOME` 临时树 |
 | `POLL_INTERVAL_MS` | 否 | `5000` | 轮询间隔，500–600000 |
@@ -275,7 +276,7 @@ npm --version
 git --version
 rg --version
 git ls-remote --heads \
-  https://git.kingdee.com/kwork/manage/kdmanage-backend.git \
+  https://git.example.com/kwork/manage/kdmanage-backend.git \
   refs/heads/feature_dev
 ```
 
@@ -488,7 +489,7 @@ model-budget-governor 在 provider 请求前计量普通、retry 和 compaction 
 SUPABASE_URL=<staging-or-production-url>
 SUPABASE_SERVICE_ROLE_KEY=<secret-platform-injection>
 GIT_AUTH_MODE=token
-GITLAB_BASE_URL=https://git.kingdee.com
+GITLAB_BASE_URL=https://git.example.com
 GITLAB_DEPLOY_USER=<read-only-user>
 GITLAB_DEPLOY_TOKEN=<read-only-token>
 CONNECTIVITY_MODEL_CONFIG_ID=<enabled-model-config-uuid>
@@ -2080,8 +2081,8 @@ RUN_V119_LOCAL_INTEGRATION=1 RUN_V119_WORKER_LOOP=1 npx vitest run \
 
 **1）看板是浏览器直连 Linky，平台不存它。** `/stories` 打开即取数，「刷新」就是重新请求。
 所以它需要**使用者连着公司内网/VPN**：页面本身从公网加载，但取数接口只在内网可达
-（2026-09-24 实测：`feature.kingdee.com` 在内网 DNS 下解析到 `172.18.2.177`，经 `utun7`
-才通；强制走公网 IP `114.119.32.43:2055` 连宿主机自己都超时）。不在内网时页面**明确报错**。
+（2026-09-24 实测：`feature.example.com` 在内网 DNS 下解析到 `192.0.2.20`，经 `utun7`
+才通；强制走公网 IP `192.0.2.21:2055` 连宿主机自己都超时）。不在内网时页面**明确报错**。
 
 **2）导入不走浏览器。** 批次页只提交「项目组 + 发布窗口 + 勾选编号」，正文与附件由 Worker
 在内网侧取。理由是让前端把抓到的正文直接写库，等于让它提供"需求正文"这一评审输入，平台
@@ -2099,7 +2100,7 @@ RUN_V119_LOCAL_INTEGRATION=1 RUN_V119_WORKER_LOOP=1 npx vitest run \
 
 **导入不设内容门禁**（2026-09-24 起）：正文、附件都可以为空，只有标题的需求同样冻结进批次。
 撤掉门禁是产品决定 —— 之前 `LINKY_IMPORT_STORY_NO_REQUIREMENT_SOURCE` 会整条挡掉
-（实测 `US-2026-009302` / `009306` / `009307` 就是标题-only），使用者每次导入都得先回 Linky 补。
+（实测 `US-2099-009302` / `009306` / `009307` 就是标题-only），使用者每次导入都得先回 Linky 补。
 代价没有消失，只是转移给使用者：标题-only 的需求，Agent 只能按标题推断验收口径，结论必然更弱。
 平台不做任何补齐 —— `requirement_detail` 仍写 null，提示词上下文里 `detailed_description`
 这个键直接缺席，绝不用标题伪造一份正文。仍然保留的门禁只有编号必填
@@ -2123,7 +2124,7 @@ npm run proxy:model-vpn:install
 docker run --rm curlimages/curl:latest -sS -m 20 \
   -x "http://<user>:<pass>@host.docker.internal:17890" \
   -o /dev/null -w 'http=%{http_code}\n' \
-  "https://linky.kingdee.com/quality-platform/api/linky/stories?page_size=1"
+  "https://linky.example.com/api/linky/stories?page_size=1"
 ```
 
 ## 21.3 上线顺序

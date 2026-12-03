@@ -32,9 +32,9 @@ const CONFIG = {
 
 const STORY_DETAIL = {
   id: '11111111-1111-4111-8111-111111111111',
-  code: 'US-2026-017341',
+  code: 'US-2099-017341',
   workspace_id: '22222222-2222-4222-8222-222222222222',
-  workspace_name: '工具开发组',
+  workspace_name: 'example-workspace',
   status_label: '开发中',
   field_values: { gf_name: '需求标题', gf_description: '正文' },
   attachments: [],
@@ -151,7 +151,7 @@ test('多余参数要报错而不是静默忽略（模型常把参数名拼错�
     story_code: 'US-1',
     branch: 'release',
     commit_window_days: 7,
-    workspace_names: '工具开发组', // 多了一个 s
+    workspace_names: 'example-workspace', // 多了一个 s
   })
   assert.equal(violations.length, 1)
   assert.equal(violations[0].path, 'workspace_names')
@@ -173,12 +173,12 @@ test('需求编号不接受标题/中文/空格这类明显填错位置的值', 
   }
   // 数组形态同样逐项卡，并且要指出是第几项 —— 只说"数组里有东西不对"的话模型得整个重填。
   const inArray = validateAgainstSchema(TOOL_DEFINITION.inputSchema, {
-    story_codes: ['US-2026-017341', '需求标题'],
+    story_codes: ['US-2099-017341', '需求标题'],
   })
   assert.deepEqual(inArray.map((item) => item.path), ['story_codes[1]'])
   // 真实存在的三种写法都必须通过。
   for (const good of [
-    'US-2026-017341',
+    'US-2099-017341',
     'F-123456',
     'STORY-42',
     '3677a47f-94ef-45ce-b279-c3ee8e97be13',
@@ -218,7 +218,7 @@ test('workspace_id 必须是 UUID', () => {
     story_code: 'US-1',
     branch: 'release',
     commit_window_days: 7,
-    workspace_id: '工具开发组',
+    workspace_id: 'example-workspace',
   })
   assert.equal(violations[0].path, 'workspace_id')
 })
@@ -260,7 +260,7 @@ test('schema 不过时，工具层在做任何事之前就拒（不查 Linky、�
     },
   })
   const result = await reg.call(TOOL_NAME, {
-    story_code: 'US-2026-017341',
+    story_code: 'US-2099-017341',
     branch: 'main',
     commit_window_days: 30,
   })
@@ -290,7 +290,7 @@ test('合法参数照常通过门禁', async () => {
   const { reg } = registry()
   const result = await reg.call(
     TOOL_NAME,
-    { story_code: 'US-2026-017341', branch: 'feature_dev', commit_window_days: 7 },
+    { story_code: 'US-2099-017341', branch: 'feature_dev', commit_window_days: 7 },
     { caller: 'alice' },
   )
   assert.equal(result.isError, false)

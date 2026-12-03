@@ -28,7 +28,7 @@ const CONFIG = {
 }
 
 const VALID_ARGS = {
-  workspace_name: '灵基Foundation',
+  workspace_name: 'example-project',
   story_code: 'F-123456',
   branch: 'feature_dev',
   commit_window_days: 21,

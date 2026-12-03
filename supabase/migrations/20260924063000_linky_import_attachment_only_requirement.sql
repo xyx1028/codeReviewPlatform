@@ -1,6 +1,6 @@
 -- V1.20 修订之二：需求正文为空但有附件时允许导入。
 --
--- 实测撞到的真实数据：`US-2026-010727` 在 Linky 里 `gf_description` 与 `description` 都是
+-- 实测撞到的真实数据：`US-2099-010727` 在 Linky 里 `gf_description` 与 `description` 都是
 -- null，但挂了一个 `MCP服务页原型.html` 附件 —— 这条需求的内容就在附件里。
 --
 -- 上一版的 `LINKY_IMPORT_STORY_TEXT_REQUIRED` 会把它整条挡掉，于是"需求写在附件里"的

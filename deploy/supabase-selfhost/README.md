@@ -60,7 +60,7 @@ deploy/supabase-selfhost/
 
 ## Linky 旧域名修正（2026-10-20）
 
-当前取数接口基础地址为 `https://linky.kingdee.com/quality-platform/api/linky`。
+当前取数接口基础地址为 `https://linky.example.com/api/linky`。
 浏览器实时列表、Worker 冻结正文/附件以及 MCP 提交前校验使用同一地址；调用方不需要
 Linky token。不要把 `/stories` 或 `/stories/help` 填进基础地址。
 
@@ -76,13 +76,13 @@ from datetime import datetime
 import os
 import shutil
 
-old = 'https://feature.kingdee.com:2055/quality-platform/api/linky'
-new = 'https://linky.kingdee.com/quality-platform/api/linky'
-backup = Path('/home/kduser/crp/config-backups') / datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+old = 'https://feature.example.com:2055/api/linky'
+new = 'https://linky.example.com/api/linky'
+backup = Path('/home/deployer/crp/config-backups') / datetime.now().strftime('%Y%m%d-%H%M%S-%f')
 paths = [
-    Path('/home/kduser/crp/web/runtime-config.js'),
-    Path('/home/kduser/crp/app/.docker/worker.selfhost.env'),
-    Path('/home/kduser/crp/app/.docker/mcp.selfhost.env'),
+    Path('/home/deployer/crp/web/runtime-config.js'),
+    Path('/home/deployer/crp/app/.docker/worker.selfhost.env'),
+    Path('/home/deployer/crp/app/.docker/mcp.selfhost.env'),
 ]
 for index, path in enumerate(paths):
     if not path.exists():
@@ -114,15 +114,24 @@ Mac 容器 DIRECT 及本机 MCP Node fetch 探针仍遇到连接失败，不能�
 所有运行环境可直连；没有因此改变生产代理或证书设置。Linux 配置修正、镜像发布与真实
 需求导入尚需手动执行和验证。
 
+## Fork 与自定义仓库
+
+首次部署前执行 `cp repositories.config.example.json repositories.config.json`，编辑本地配置，再运行 `npm run repositories:apply`。
+该命令同步 Worker、前端和数据库白名单，并生成新的迁移及 SQL 自检，不要修改历史迁移。
+
+发布脚本默认读取当前工作树的 `origin` 和 `release` 分支。fork 或其他发布分支可通过
+`CRP_RELEASE_EXPECTED_ORIGIN`、`CRP_RELEASE_BRANCH` 覆盖；应用镜像用 `--image` 显式指定，
+不依赖原项目的镜像仓库。
+
 ## 日常发布
 
 CI 成功后会给出一个统一应用镜像。日常发布只需要在公司 Linux 的
-`/home/kduser/crp/app` 执行总脚本；它不会构建镜像，使用的就是 CI 已推送的镜像。
+`/home/deployer/crp/app` 执行总脚本；它不会构建镜像，使用的就是 CI 已推送的镜像。
 
 首次拿到新发布脚本时，先把包含脚本的 release 同步一次：
 
 ```bash
-cd /home/kduser/crp/app
+cd /home/deployer/crp/app
 git pull --ff-only origin release
 ```
 
@@ -156,11 +165,11 @@ bash deploy/supabase-selfhost/scripts/release.sh --apply
 
 # 先预览本次 release 的 SQL 迁移与 Function 差异。
 bash deploy/supabase-selfhost/scripts/release.sh --dry-run \
-  --image 'mirrors.kingdee.com/kingdee/lingee/patch/kwork-code-review:release_<构建号>'
+  --image 'mirrors.example.com/example/code-review-platform:release_<构建号>'
 
 # 确认预览后执行完整发布。
 bash deploy/supabase-selfhost/scripts/release.sh --apply \
-  --image 'mirrors.kingdee.com/kingdee/lingee/patch/kwork-code-review:release_<构建号>'
+  --image 'mirrors.example.com/example/code-review-platform:release_<构建号>'
 ```
 
 若需要固定发布某一次流水线制品，则显式传 `--image`。自动查询失败时，交互终端会提示粘贴镜像地址；
@@ -177,17 +186,17 @@ bash deploy/supabase-selfhost/scripts/release.sh --apply \
 不需要手改密钥文件。发布检查要求全部 4 个副本均启动且并发为 2 才通过。
 Worker 有在途任务时会停止领取新任务并等待其自行结束，
 不会强制中断；默认最多等 3600 秒，可传 `--worker-timeout <秒>` 调整。成功后，脚本将当前和上一次
-应用镜像写入 `/home/kduser/crp/last-release.env`，文件不包含任何密钥。MCP 容器健康检查和
+应用镜像写入 `/home/deployer/crp/last-release.env`，文件不包含任何密钥。MCP 容器健康检查和
 宿主机 `127.0.0.1:8848/healthz` 都通过后，才写成功记录。
 
 总脚本不会改 Nginx、TLS 证书、浏览器运行时配置或 Worker 环境文件；MCP 初始化仅补齐缺失默认项并锁定模型 id，保留已有身份和凭证。数据库迁移仅前滚，应用镜像回退也不会自动回滚已执行的 SQL 或 Functions。
 
 迁移与 Function 子步骤由仓库内的 `deploy/supabase-selfhost/scripts/apply-migrations.sh` 提供，
 `release.sh --apply` 会在发布过程中自动调用它。之前单独放在公司 Linux
-`/home/kduser/crp/apply-migrations.sh` 的副本不再作为日常入口。每次运行时，子脚本在 `/tmp`
+`/home/deployer/crp/apply-migrations.sh` 的副本不再作为日常入口。每次运行时，子脚本在 `/tmp`
 下临时拉取 GitLab `release` 分支的 `supabase/`，运行结束（包括失败）就删除临时检出；不再维护持久的
 `migration-source`。Git 内存缓存让 clone 与稀疏检出的请求共用 GitLab 凭据
-（缓存 30 分钟，不写密码文件）。随后使用 `/home/kduser/crp/supabase/.env` 中的数据库口令生成仅指向 `127.0.0.1:54342`
+（缓存 30 分钟，不写密码文件）。随后使用 `/home/deployer/crp/supabase/.env` 中的数据库口令生成仅指向 `127.0.0.1:54342`
 的连接串。默认只预览；`--apply` 会再预览一次，由 CLI 交互确认数据库迁移，然后复制变更的
 Function 目录、重启容器并测试两个必需函数。Function 加载失败会恢复旧文件，但已经成功的
 数据库迁移不会回滚。脚本不运行 seed、`db reset` 或云端 linked 项目。发布前确保脚本本身
@@ -195,17 +204,17 @@ Function 目录、重启容器并测试两个必需函数。Function 加载失�
 
 ### 离线 Edge Functions 镜像
 
-公司 Linux 不需要在 Function 启动或首次调用时访问 `jsr.io`、`esm.sh`、npmjs。覆盖层已把
-`functions` 服务固定为公司的缓存镜像：
+受限网络中的 Linux 不需要在 Function 启动或首次调用时访问 `jsr.io`、`esm.sh`、npmjs。
+构建与 Compose 通过同一个 `CRP_EDGE_RUNTIME_IMAGE` 指定包含标签的预热镜像，例如：
 
 ```text
-kcr.kingdee.com/ai-2030/supabase:edge-runtime-v1.76.2-crp-r3
+CRP_EDGE_RUNTIME_IMAGE=registry.example.com/your-team/supabase-edge-runtime:edge-runtime-v1.76.2-crp-r3
 ```
 
 它在构建阶段真实加载官方分发器和三个项目 Function，把 Deno 的 JS、类型定义和 NPM 元数据写进
 镜像缓存；运行时仍从 `volumes/functions/` 挂载 Function 源码。因此普通的 SQL/Function 发布无需
 重新构建镜像。只有新增 Function 或新增/升级远程依赖时，才重建一个新标签并更新
-`docker-compose.crp.yml` 的 `functions.image`。
+部署环境中的 `CRP_EDGE_RUNTIME_IMAGE`。
 
 官方 compose 原本还会挂载一个名为 `deno-cache` 的 Docker 卷到 `/root/.cache/deno`。覆盖层通过
 `volumes: !override` 移除了这个卷；否则空卷会盖住镜像内已预热的缓存，Functions 会再次尝试访问公网。
@@ -215,7 +224,8 @@ kcr.kingdee.com/ai-2030/supabase:edge-runtime-v1.76.2-crp-r3
 即删除，不会把它们提交到镜像的运行时源码目录。
 
 ```bash
-CRP_SUPABASE_DOCKER_DIR=/Users/kingdee/crp-selfhost/supabase-source/docker \
+CRP_EDGE_RUNTIME_IMAGE=registry.example.com/your-team/supabase-edge-runtime:edge-runtime-v1.76.2-crp-r4 \
+CRP_SUPABASE_DOCKER_DIR=/Users/developer/crp-selfhost/supabase-source/docker \
   bash deploy/supabase-selfhost/scripts/build-edge-runtime-cache.sh \
   edge-runtime-v1.76.2-crp-r4
 ```
@@ -223,7 +233,7 @@ CRP_SUPABASE_DOCKER_DIR=/Users/kingdee/crp-selfhost/supabase-source/docker \
 首次在 Linux 使用此镜像：
 
 ```bash
-cd /home/kduser/crp/supabase
+cd /home/deployer/crp/supabase
 docker compose pull functions
 docker compose up -d --no-deps --force-recreate functions
 docker compose ps functions
@@ -251,14 +261,14 @@ Web 运行 `node web-server.mjs`，MCP 运行 `node /app/mcp/code-review-mcp/src
 经宿主机 Nginx 的 HTTPS 域名访问。首次创建浏览器配置后，用同一个 `CRP_APP_IMAGE` 部署：
 
 ```bash
-mkdir -p /home/kduser/crp/web
+mkdir -p /home/deployer/crp/web
 cp deploy/supabase-selfhost/env/frontend.runtime-config.js.example \
-  /home/kduser/crp/web/runtime-config.js
-chmod 644 /home/kduser/crp/web/runtime-config.js
-# 编辑 /home/kduser/crp/web/runtime-config.js：填正式 Supabase HTTPS 地址与 .env 中的 ANON_KEY
+  /home/deployer/crp/web/runtime-config.js
+chmod 644 /home/deployer/crp/web/runtime-config.js
+# 编辑 /home/deployer/crp/web/runtime-config.js：填正式 Supabase HTTPS 地址与 .env 中的 ANON_KEY
 
-export CRP_APP_IMAGE='mirrors.kingdee.com/kingdee/lingee/patch/kwork-code-review@sha256:<digest>'
-export CRP_WEB_RUNTIME_CONFIG=/home/kduser/crp/web/runtime-config.js
+export CRP_APP_IMAGE='mirrors.example.com/example/code-review-platform@sha256:<digest>'
+export CRP_WEB_RUNTIME_CONFIG=/home/deployer/crp/web/runtime-config.js
 
 docker compose -p crp-selfhost-web -f deploy/supabase-selfhost/docker-compose.web.yml up -d
 WORKER_ENV_FILE=.docker/worker.selfhost.env \
@@ -270,7 +280,7 @@ WORKER_ENV_FILE=.docker/worker.selfhost.env \
 ```
 
 **流水线先测连通，再发布。** `scripts/pipeline-deploy.py` 的默认 `tcp-check` 只检查 DevOps
-执行器能否解析并连接目标 Linux `172.18.54.40:22` 的 SSH 端口。当前 DevOps 节点界面不能
+执行器能否解析并连接目标 Linux `192.0.2.10:22` 的 SSH 端口。当前 DevOps 节点界面不能
 设置变量，所以该只读探测目标暂时写在脚本内；它不登录、不传密码、不改服务器。通过后再由受保护
 SSH/JumpServer 凭据执行单独的身份校验，最后才开放人工审批后的迁移、Functions、Worker 与前端发布。
 
@@ -312,7 +322,7 @@ bash deploy/supabase-selfhost/scripts/restore-verify.sh /srv/crp/backups/<时间
 
 ## 证书下发前的 HTTP 冒烟
 
-DNS 已分配 `crp-review.kingdee.com` 与 `crp-supabase.kingdee.com`。证书未到位时，可临时在公司内网通过 HTTP 验证链路，不能用于登录、上传或正式使用。
+DNS 已分配 `crp-review.example.com` 与 `crp-supabase.example.com`。证书未到位时，可临时在公司内网通过 HTTP 验证链路，不能用于登录、上传或正式使用。
 
 1. Linux 先确认公司网络允许访问 80 端口；DNS 记录中显示 443 不代表 80 一定已开放。
 2. 只安装 `http-smoke.conf`，不要同时安装 `review.conf`、`supabase.conf`：
@@ -325,10 +335,10 @@ sudo install -m 644 deploy/supabase-selfhost/nginx/http-smoke.conf \
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-3. 把 `env/frontend.runtime-config.http-smoke.js.example` 复制为 Linux 的 `/home/kduser/crp/web/runtime-config.js`，仅填写 Supabase `.env` 的 `ANON_KEY`，然后重启 Web 容器。访问：
+3. 把 `env/frontend.runtime-config.http-smoke.js.example` 复制为 Linux 的 `/home/deployer/crp/web/runtime-config.js`，仅填写 Supabase `.env` 的 `ANON_KEY`，然后重启 Web 容器。访问：
 
 ```text
-http://crp-review.kingdee.com
+http://crp-review.example.com
 ```
 
-4. 证书下发后，删除 `/etc/nginx/conf.d/crp-http-smoke.conf`，恢复 `review.conf` 与 `supabase.conf`，并把 `runtime-config.js` 的 API 地址改回 `https://crp-supabase.kingdee.com`。
+4. 证书下发后，删除 `/etc/nginx/conf.d/crp-http-smoke.conf`，恢复 `review.conf` 与 `supabase.conf`，并把 `runtime-config.js` 的 API 地址改回 `https://crp-supabase.example.com`。

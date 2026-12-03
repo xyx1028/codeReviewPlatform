@@ -1,2 +1,2 @@
-FROM kcr.kingdee.com/ai-2030/node:24.21.0-alpine3.23
+FROM node:24-alpine
 RUN node --version

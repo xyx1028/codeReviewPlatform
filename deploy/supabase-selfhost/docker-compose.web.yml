@@ -1,6 +1,6 @@
 # Browser SPA service from the same immutable release image as the Worker.
-# This Compose project joins only the existing fixed 10.255.0.0/24 Supabase
-# network, so it cannot create another auto-selected 172.x bridge network.
+# This Compose project joins only the existing external Supabase network and
+# does not create another automatically selected bridge network.
 services:
   web:
     image: ${CRP_APP_IMAGE:?set CRP_APP_IMAGE to the CI-built application image digest}

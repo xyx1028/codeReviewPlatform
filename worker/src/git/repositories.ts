@@ -3,19 +3,16 @@
  * users or from the model. Only these repositories may ever be prepared or
  * searched. (Plan §8.1, §6.2, §11.4)
  *
- * **Adding a repository touches two sources of truth.** This list, and the SQL
- * function `public.analysis_repository_catalog()`. They are asserted to agree by
- * `worker/src/__tests__/repository-whitelist-parity.test.ts` (needs the local
- * Supabase) plus literal expectations in this file's unit test and in
- * `supabase/tests/*_reviewed_repository_whitelist_*_test.sql`.
- *
- * Note the paths are not uniform: `kwork-server` lives directly under `kwork/`,
- * the other four under `kwork/manage/`. Never derive a path from a name.
+ * Deployment owners edit `repositories.config.json` and run
+ * `npm run repositories:apply`. The command updates the marked generated areas and
+ * creates a new SQL migration plus a matching database test. Do not edit generated
+ * values by hand, and never derive a repository path from its display name.
  */
 
-export const DEFAULT_GITLAB_BASE_URL = 'https://git.kingdee.com'
+// <repository-catalog:generated:start>
+export const DEFAULT_GITLAB_BASE_URL = 'https://git.example.com'
 
-export const REPOSITORIES = [
+const GENERATED_REPOSITORIES = [
   {
     name: 'kdmanage-backend',
     path: '/kwork/manage/kdmanage-backend.git',
@@ -42,8 +39,46 @@ export const REPOSITORIES = [
     url: `${DEFAULT_GITLAB_BASE_URL}/kwork/manage/tmanage-frontend.git`,
   },
 ] as const
+// <repository-catalog:generated:end>
 
-export type RepositoryName = (typeof REPOSITORIES)[number]['name']
+export interface RepositoryCatalogEntry {
+  name: string
+  path: string
+  url: string
+}
+
+function readRepositoryCatalog(): readonly RepositoryCatalogEntry[] {
+  const raw = process.env.CRP_REPOSITORY_CATALOG_JSON
+  if (!raw) return GENERATED_REPOSITORIES
+  let value: unknown
+  try {
+    value = JSON.parse(raw)
+  } catch {
+    throw new Error('CRP_REPOSITORY_CATALOG_JSON must be valid JSON')
+  }
+  if (!Array.isArray(value) || value.length === 0 || value.length > 20) {
+    throw new Error('CRP_REPOSITORY_CATALOG_JSON must contain 1 to 20 repositories')
+  }
+  const catalog = value.map((entry) => {
+    if (typeof entry !== 'object' || entry === null) throw new Error('invalid repository catalog entry')
+    const candidate = entry as Record<string, unknown>
+    const name = typeof candidate.name === 'string' ? candidate.name : ''
+    const path = typeof candidate.path === 'string' ? candidate.path : ''
+    if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(name) || !/^\/[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)+\.git$/.test(path) || path.includes('..')) {
+      throw new Error('invalid repository name or path in CRP_REPOSITORY_CATALOG_JSON')
+    }
+    return { name, path, url: `${DEFAULT_GITLAB_BASE_URL}${path}` }
+  })
+  if (new Set(catalog.map((entry) => entry.name)).size !== catalog.length) {
+    throw new Error('duplicate repository name in CRP_REPOSITORY_CATALOG_JSON')
+  }
+  return catalog
+}
+
+export const REPOSITORIES: readonly RepositoryCatalogEntry[] = readRepositoryCatalog()
+
+// Deployment catalogs are configurable; runtime whitelist checks remain the security boundary.
+export type RepositoryName = string
 
 export const REPOSITORY_NAMES: readonly RepositoryName[] = REPOSITORIES.map(
   (r) => r.name,

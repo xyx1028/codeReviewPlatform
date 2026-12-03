@@ -42,7 +42,7 @@ begin
   perform set_config('request.jwt.claims',
     json_build_object('sub', v_admin::text, 'role', 'authenticated')::text, true);
   v_request := public.request_linky_batch_import(
-    v_batch, '工具开发组', array['US-2026-009302', 'US-2026-009306'], null, 'R20260918'
+    v_batch, 'example-workspace', array['US-2099-009302', 'US-2099-009306'], null, 'R20990918'
   );
 
   perform set_config('request.jwt.claims', null, true);
@@ -55,9 +55,9 @@ begin
   ----------------------------------------------------------------------------
   v_story := public.commit_linky_batch_story(v_request, 'worker-title-only', v_token,
     jsonb_build_object(
-      'story_code', 'US-2026-009302',
+      'story_code', 'US-2099-009302',
       'title', '【console】新增SaaS连接器做账套唯一性校验',
-      'workspace_name', '工具开发组',
+      'workspace_name', 'example-workspace',
       'status_label', '基线测试完成'
     ),
     '[]'::jsonb);
@@ -82,7 +82,7 @@ begin
   -- 2. 附件形状不合法：故事仍然入库，附件行为 0。
   ----------------------------------------------------------------------------
   v_story := public.commit_linky_batch_story(v_request, 'worker-title-only', v_token,
-    jsonb_build_object('story_code', 'US-2026-009306', 'title', 'mcp-hub 增加云之家鉴权'),
+    jsonb_build_object('story_code', 'US-2099-009306', 'title', 'mcp-hub 增加云之家鉴权'),
     jsonb_build_array(jsonb_build_object('linky_attachment_id', 'bad', 'filename', 'b.md')));
   perform pg_temp.assert(v_story is not null, 'a malformed attachment no longer blocks the story');
   select count(*) into v_count from public.review_story_attachment where story_id = v_story;

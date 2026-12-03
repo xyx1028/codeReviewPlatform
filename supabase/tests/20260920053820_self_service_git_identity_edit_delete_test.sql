@@ -42,12 +42,12 @@ begin
   insert into public.developer_git_identity(
     developer_identity_id,provider,email_fingerprint,masked_email,email_domain,
     author_name_aliases,gitlab_username,verification_status)
-  values(v_dev_owner,'git',repeat('a',64),'f***@kingdee.com','kingdee.com',
-    array['kingdee'],'yuxuan_xue','VERIFIED') returning id into v_fresh;
+  values(v_dev_owner,'git',repeat('a',64),'f***@example.com','example.com',
+    array['developer'],'test_user','VERIFIED') returning id into v_fresh;
   insert into public.developer_git_identity(
     developer_identity_id,provider,email_fingerprint,masked_email,email_domain,
     author_name_aliases,verification_status)
-  values(v_dev_owner,'git',repeat('b',64),'a***@kingdee.com','kingdee.com',
+  values(v_dev_owner,'git',repeat('b',64),'a***@example.com','example.com',
     array['old'],'VERIFIED') returning id into v_analysed;
   insert into public.developer_git_identity(
     developer_identity_id,provider,author_name_aliases,verification_status)
@@ -60,23 +60,23 @@ begin
     'sub',v_owner::text,'role','authenticated')::text,true);
   set local role authenticated;
   v_result:=public.update_my_git_identity_details(
-    v_fresh, array['  薛宇轩 ','xueyuxuan','薛宇轩',''], ' yuxuan_xue ', 1);
+    v_fresh, array['  示例用户 ','sample_alias','示例用户',''], ' test_user ', 1);
   reset role;
   perform pg_temp.assert(
-    v_result->'author_name_aliases'=jsonb_build_array('xueyuxuan','薛宇轩')
-    or v_result->'author_name_aliases'=jsonb_build_array('薛宇轩','xueyuxuan'),
+    v_result->'author_name_aliases'=jsonb_build_array('sample_alias','示例用户')
+    or v_result->'author_name_aliases'=jsonb_build_array('示例用户','sample_alias'),
     'aliases are trimmed, de-duplicated and emptied entries dropped');
-  perform pg_temp.assert(v_result->>'gitlab_username'='yuxuan_xue','the username is trimmed');
+  perform pg_temp.assert(v_result->>'gitlab_username'='test_user','the username is trimmed');
   perform pg_temp.assert((v_result->>'git_revision')::int=2,'the revision moves forward');
   perform pg_temp.assert((
-    select email_fingerprint=repeat('a',64) and masked_email='f***@kingdee.com'
-       and email_domain='kingdee.com' and verification_status='VERIFIED'
+    select email_fingerprint=repeat('a',64) and masked_email='f***@example.com'
+       and email_domain='example.com' and verification_status='VERIFIED'
     from public.developer_git_identity where id=v_fresh),
     'editing the typed fields never touches the verified email or downgrades it');
   perform pg_temp.assert(exists(
     select 1 from public.analysis_scope_decision_audit
     where actor_id=v_owner and 'SELF_GIT_IDENTITY_EDITED'=any(reason_codes)
-      and before_state->'author_name_aliases'=jsonb_build_array('kingdee')),
+      and before_state->'author_name_aliases'=jsonb_build_array('developer')),
     'the edit is audited with the previous aliases');
 
   ----------------------------------------------------------------------------
@@ -144,7 +144,7 @@ begin
   end;
   reset role;
   perform pg_temp.assert((
-    select author_name_aliases @> array['薛宇轩'] from public.developer_git_identity where id=v_fresh),
+    select author_name_aliases @> array['示例用户'] from public.developer_git_identity where id=v_fresh),
     'the row survived both cross-account attempts unchanged');
 
   ----------------------------------------------------------------------------
@@ -162,7 +162,7 @@ begin
   perform pg_temp.assert(exists(
     select 1 from public.analysis_scope_decision_audit
     where actor_id=v_owner and 'SELF_GIT_IDENTITY_DELETED'=any(reason_codes)
-      and before_state->>'masked_email'='f***@kingdee.com'),
+      and before_state->>'masked_email'='f***@example.com'),
     'the deleted row leaves a masked trace behind');
 
   ----------------------------------------------------------------------------

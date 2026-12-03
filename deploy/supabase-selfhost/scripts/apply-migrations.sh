@@ -11,10 +11,15 @@ if [[ "$mode" != "--dry-run" && "$mode" != "--apply" || $# -gt 1 ]]; then
   exit 2
 fi
 
-supabase_dir="${CRP_SUPABASE_DIR:-/home/kduser/crp/supabase}"
+supabase_dir="${CRP_SUPABASE_DIR:-/home/deployer/crp/supabase}"
 env_file="${CRP_SUPABASE_ENV:-$supabase_dir/.env}"
-cli="${CRP_SUPABASE_CLI:-/home/kduser/.local/bin/supabase}"
-expected_origin='https://git.kingdee.com/kwork-code-review/kwork-code-review.git'
+cli="${CRP_SUPABASE_CLI:-/home/deployer/.local/bin/supabase}"
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+repo_dir="$(cd -- "$script_dir/../../.." && pwd)"
+expected_origin="${CRP_RELEASE_EXPECTED_ORIGIN:-$(git -C "$repo_dir" remote get-url origin 2>/dev/null || true)}"
+release_branch="${CRP_RELEASE_BRANCH:-release}"
+[[ -n "$expected_origin" ]] || { echo '无法确定 origin；请设置 CRP_RELEASE_EXPECTED_ORIGIN。' >&2; exit 1; }
+git check-ref-format --branch "$release_branch" >/dev/null || { echo 'CRP_RELEASE_BRANCH 不是合法分支名。' >&2; exit 1; }
 
 for command_name in git python3 flock; do
   command -v "$command_name" >/dev/null || { echo "缺少命令：$command_name" >&2; exit 1; }
@@ -58,12 +63,12 @@ git_cached() { git -c credential.helper= -c 'credential.helper=cache --timeout=1
 
 work_dir="$(mktemp -d "${TMPDIR:-/tmp}/crp-release.XXXXXXXX")"
 source_dir="$work_dir/repo"
-echo '临时拉取 GitLab release 分支（首次可能提示输入一次账号和密码）…'
-git_cached clone --depth 1 --single-branch --branch release --filter=blob:none --sparse \
+echo "临时拉取发布分支 $release_branch（首次可能提示输入一次账号和密码）…"
+git_cached clone --depth 1 --single-branch --branch "$release_branch" --filter=blob:none --sparse \
   "$expected_origin" "$source_dir"
 git_cached -C "$source_dir" sparse-checkout set supabase
 cd "$source_dir"
-[[ "$(git remote get-url origin)" == "$expected_origin" && "$(git branch --show-current)" == release ]] || {
+[[ "$(git remote get-url origin)" == "$expected_origin" && "$(git branch --show-current)" == "$release_branch" ]] || {
   echo '拉取的仓库或分支不符合预期，已停止。' >&2; exit 1;
 }
 [[ -f supabase/config.toml ]] || { echo '缺少 supabase/config.toml。' >&2; exit 1; }

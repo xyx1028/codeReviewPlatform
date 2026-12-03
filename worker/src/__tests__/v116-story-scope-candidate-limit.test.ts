@@ -23,8 +23,8 @@ function attribution(overrides: Partial<StoryCommitAttributionInput> = {}): Stor
     candidateId: CANDIDATE,
     repository: 'kdmanage-backend',
     sha: 'a'.repeat(40),
-    currentStoryCode: 'US-2026-000001',
-    batchStoryCodes: ['US-2026-000001'],
+    currentStoryCode: 'US-2099-000001',
+    batchStoryCodes: ['US-2099-000001'],
     subject: '常规重构',
     body: '',
     sourceBranch: null,
@@ -106,12 +106,12 @@ describe('V1.16 模块重合不把仓库名当模块线索', () => {
   const story = {
     task_id: '22222222-2222-4222-8222-222222222222',
     story_id: '33333333-3333-4333-8333-333333333333',
-    story_code: 'US-2026-000001',
+    story_code: 'US-2099-000001',
     story_name: '下架智能体导出租户清单',
     owners_text: '张三',
     normalized_developer_ids: [],
     // 线上真实形态：项目名里带着仓库名。
-    project_name: 'kdmanage下架智能体提供租户影响范围（FT-2026-001591）',
+    project_name: 'kdmanage下架智能体提供租户影响范围（FT-2099-001591）',
     application_name: null,
     release_window: null,
     requirement_context: {},
@@ -138,7 +138,7 @@ function ownerStory(overrides: Record<string, unknown> = {}) {
   return {
     task_id: '44444444-4444-4444-8444-444444444444',
     story_id: '55555555-5555-4555-8555-555555555555',
-    story_code: 'US-2026-000001',
+    story_code: 'US-2099-000001',
     story_name: '订单接口调整',
     owners_text: '张三',
     normalized_developer_ids: [OWNER],
@@ -171,7 +171,7 @@ function ownerCommit(index: number, overrides: Record<string, unknown> = {}) {
 describe('V1.16 候选池构成遵守「WEAK 只在强/中候选为空时进入」', () => {
   it('有 STRONG 候选时 WEAK 一条都不进池，强制裁定项为 0', () => {
     const commits = [
-      ownerCommit(0, { subject: '实现订单接口', message_body: 'Story-Id: US-2026-000001' }),
+      ownerCommit(0, { subject: '实现订单接口', message_body: 'Story-Id: US-2099-000001' }),
       // 同一位已验证负责人的 300 条无关提交：旧实现会把它们全部当 WEAK 塞进池子，
       // 于是这个需求要做 301 条强制裁定。
       ...Array.from({ length: 300 }, (_, index) => ownerCommit(index + 1)),
@@ -238,7 +238,7 @@ describe('V1.16 超过候选上限时截断而不是整条降级成全仓', () =
       stories: [ownerStory()],
       identities: [ownerIdentity],
       histories: [history('kdmanage-backend', Array.from({ length: 201 }, (_, index) => ownerCommit(index, {
-        message_body: 'Story-Id: US-2026-000001',
+        message_body: 'Story-Id: US-2099-000001',
       })))],
       rulesetHash: '6'.repeat(64),
     })

@@ -1,0 +1,6 @@
+{
+  "gitBaseUrl": "https://git.example.com",
+  "repositories": [
+    { "name": "sample-app", "project": "your-group/your-repository" }
+  ]
+}

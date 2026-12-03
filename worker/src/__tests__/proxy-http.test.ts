@@ -85,7 +85,7 @@ describe('proxyHttpGet：HTTPS 经 CONNECT 隧道', () => {
     const proxy = await startConnectProxy(port(target.server))
 
     const error = await proxyHttpGet({
-      url: `https://localhost:${port(target.server)}/quality-platform/api/linky/stories`,
+      url: `https://localhost:${port(target.server)}/api/linky/stories`,
       timeoutMs: 3000,
       maxBytes: 1024,
       proxy: { url: `http://127.0.0.1:${port(proxy.server)}`, username: 'u', password: 'p' },

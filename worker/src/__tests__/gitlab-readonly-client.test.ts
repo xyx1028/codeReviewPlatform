@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { TEST_REPOSITORIES } from './repository-catalog.fixture.js'
 import { GitLabReadonlyClient } from '../git/gitlab-readonly-client.js'
 import { buildStoryScopes } from '../pipeline/story-scope.js'
 import type { CollectedRepositoryHistory } from '../git/story-history.js'
@@ -81,7 +82,7 @@ describe('GitLabReadonlyClient local HTTP boundary', () => {
       response.writeHead(404).end()
     })
 
-    const result = await new GitLabReadonlyClient({
+    const result = await new GitLabReadonlyClient({ repositories: TEST_REPOSITORIES,
       baseUrl,
       apiToken: TOKEN,
       now: () => new Date('2026-09-19T01:00:00Z'),
@@ -120,7 +121,7 @@ describe('GitLabReadonlyClient local HTTP boundary', () => {
 
   it('returns unavailable without making any network request when token is blank', async () => {
     const fetchImpl = vi.fn<typeof fetch>()
-    const result = await new GitLabReadonlyClient({
+    const result = await new GitLabReadonlyClient({ repositories: TEST_REPOSITORIES,
       baseUrl: 'https://git.example.com',
       apiToken: '   ',
       fetchImpl,
@@ -151,7 +152,7 @@ describe('GitLabReadonlyClient local HTTP boundary', () => {
       response.writeHead(302, { location: `${sink.baseUrl}/stolen` }).end()
     })
 
-    const result = await new GitLabReadonlyClient({
+    const result = await new GitLabReadonlyClient({ repositories: TEST_REPOSITORIES,
       baseUrl: source.baseUrl,
       apiToken: TOKEN,
     }).collectRepositoryMergeRequests({
@@ -170,7 +171,7 @@ describe('GitLabReadonlyClient local HTTP boundary', () => {
 
   it('fails closed when the configured pagination ceiling would be exceeded', async () => {
     const { baseUrl } = await listen((_request, response) => json(response, [mr(17)], '2'))
-    const result = await new GitLabReadonlyClient({
+    const result = await new GitLabReadonlyClient({ repositories: TEST_REPOSITORIES,
       baseUrl,
       apiToken: TOKEN,
       maxPages: 1,
@@ -186,7 +187,7 @@ describe('GitLabReadonlyClient local HTTP boundary', () => {
 
   it('enforces request timeout without including the token in the result', async () => {
     const { baseUrl } = await listen(() => undefined)
-    const result = await new GitLabReadonlyClient({
+    const result = await new GitLabReadonlyClient({ repositories: TEST_REPOSITORIES,
       baseUrl,
       apiToken: TOKEN,
       timeoutMs: 100,
@@ -208,7 +209,7 @@ describe('GitLabReadonlyClient local HTTP boundary', () => {
       if (url.pathname.endsWith('/merge_requests/17/commits')) return json(response, [{ id: COMMIT_SHA }])
       response.writeHead(403, { 'content-type': 'application/json' }).end('{}')
     })
-    const result = await new GitLabReadonlyClient({ baseUrl, apiToken: TOKEN })
+    const result = await new GitLabReadonlyClient({ repositories: TEST_REPOSITORIES, baseUrl, apiToken: TOKEN })
       .collectRepositoryMergeRequests({
         repository: 'kdmanage-backend',
         targetBranch: 'feature_dev',
@@ -227,9 +228,9 @@ describe('GitLabReadonlyClient local HTTP boundary', () => {
     })
   })
 
-  it('rejects a project outside the four-repository whitelist before fetch', async () => {
+  it('rejects a project outside the configured repository whitelist before fetch', async () => {
     const fetchImpl = vi.fn<typeof fetch>()
-    const client = new GitLabReadonlyClient({
+    const client = new GitLabReadonlyClient({ repositories: TEST_REPOSITORIES,
       baseUrl: 'https://git.example.com',
       apiToken: TOKEN,
       fetchImpl,

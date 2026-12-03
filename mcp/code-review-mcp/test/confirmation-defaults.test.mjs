@@ -40,9 +40,9 @@ const BASE_ENV = {
 
 const STORY = {
   id: '3707fd6f-3264-45cb-9299-a43d24e9a292',
-  code: 'US-2026-017341',
+  code: 'US-2099-017341',
   title: '【server】【技能】技能加载优化',
-  workspace_name: '工具开发组',
+  workspace_name: 'example-workspace',
   status_label: '需求编写完成',
   field_values: { gf_description: '正文' },
   attachments: null,
@@ -134,7 +134,7 @@ test('用了默认值必须标出来，用户给的值不标', () => {
     request: {
       branch: 'release',
       commit_window_days: 14,
-      workspace_name: '工具开发组',
+      workspace_name: 'example-workspace',
       branch_is_default: true,
       window_is_default: true,
     },
@@ -151,7 +151,7 @@ test('用了默认值必须标出来，用户给的值不标', () => {
     request: {
       branch: 'feature_dev',
       commit_window_days: 7,
-      workspace_name: '工具开发组',
+      workspace_name: 'example-workspace',
       branch_is_default: false,
       window_is_default: false,
     },
@@ -245,7 +245,7 @@ test('format 与 query-tools 的分支说明必须同值（两处定义，靠这
 
 test('只给需求编号就能拿到确认卡片与可用令牌', async () => {
   const { reg, calls } = registry()
-  const result = await reg.call(TOOL_NAME, { story_code: 'US-2026-017341' }, { caller: 'alice' })
+  const result = await reg.call(TOOL_NAME, { story_code: 'US-2099-017341' }, { caller: 'alice' })
   const text = result.content[0].text
   assert.equal(result.isError, false)
   assert.match(text, /还没有提交/)
@@ -261,12 +261,12 @@ test('只给需求编号就能拿到确认卡片与可用令牌', async () => {
 
 test('默认值签出的令牌可以直接提交，且落库用的就是默认值', async () => {
   const { reg, calls } = registry()
-  const first = await reg.call(TOOL_NAME, { story_code: 'US-2026-017341' }, { caller: 'alice' })
+  const first = await reg.call(TOOL_NAME, { story_code: 'US-2099-017341' }, { caller: 'alice' })
   const token = /confirmation_token: (\S+)/.exec(first.content[0].text)[1]
 
   const second = await reg.call(
     TOOL_NAME,
-    { story_code: 'US-2026-017341', confirmation_token: token },
+    { story_code: 'US-2099-017341', confirmation_token: token },
     { caller: 'alice' },
   )
   assert.equal(second.isError, false)
@@ -278,13 +278,13 @@ test('默认值签出的令牌可以直接提交，且落库用的就是默认�
 
 test('用户改了分支之后，旧令牌必须失效（防止按确认过的旧参数提交）', async () => {
   const { reg, calls } = registry()
-  const first = await reg.call(TOOL_NAME, { story_code: 'US-2026-017341' }, { caller: 'alice' })
+  const first = await reg.call(TOOL_NAME, { story_code: 'US-2099-017341' }, { caller: 'alice' })
   const token = /confirmation_token: (\S+)/.exec(first.content[0].text)[1]
 
   // 用户说"改成 feature_dev"，模型带着**旧**令牌提交 —— 必须被拒。
   const changed = await reg.call(
     TOOL_NAME,
-    { story_code: 'US-2026-017341', branch: 'feature_dev', confirmation_token: token },
+    { story_code: 'US-2099-017341', branch: 'feature_dev', confirmation_token: token },
     { caller: 'alice' },
   )
   assert.equal(changed.isError, true)
@@ -296,7 +296,7 @@ test('用户指定的值要盖掉默认值，并在卡片上不再标"默认"', 
   const { reg } = registry()
   const result = await reg.call(
     TOOL_NAME,
-    { story_code: 'US-2026-017341', branch: 'feature_sit', commit_window_days: 21 },
+    { story_code: 'US-2099-017341', branch: 'feature_sit', commit_window_days: 21 },
     { caller: 'alice' },
   )
   const text = result.content[0].text
@@ -312,7 +312,7 @@ test('只改其中一个时，另一个仍标为默认值', async () => {
   const { reg } = registry()
   const result = await reg.call(
     TOOL_NAME,
-    { story_code: 'US-2026-017341', branch: 'feature_dev' },
+    { story_code: 'US-2099-017341', branch: 'feature_dev' },
     { caller: 'alice' },
   )
   const text = result.content[0].text
@@ -323,7 +323,7 @@ test('只改其中一个时，另一个仍标为默认值', async () => {
 
 test('lookup_requirement 不给分支/窗口也按默认值给出完整卡片', async () => {
   const { reg } = registry()
-  const result = await reg.call(LOOKUP_TOOL_NAME, { story_code: 'US-2026-017341' })
+  const result = await reg.call(LOOKUP_TOOL_NAME, { story_code: 'US-2099-017341' })
   const text = result.content[0].text
   assert.match(text, /release.*← 默认值/)
   assert.match(text, /14 天.*← 默认值/)
@@ -338,7 +338,7 @@ test('配置缺默认值时退到模块常量，不产出"（空）"', async () 
       defaults: { modelLabel: 'glm5.3-flash', batchNamePrefix: 'MCP 评审', timeZone: 'Asia/Shanghai' },
     },
   })
-  const result = await reg.call(TOOL_NAME, { story_code: 'US-2026-017341' })
+  const result = await reg.call(TOOL_NAME, { story_code: 'US-2099-017341' })
   const text = result.content[0].text
   assert.match(text, /代码基线（目标分支）：release/)
   assert.match(text, /提交时间窗口：14 天/)

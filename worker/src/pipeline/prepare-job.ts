@@ -7,7 +7,7 @@
  * The worker that prepares a job does not process all of its stories.
  */
 
-import { REPOSITORIES, type BranchName } from '../git/repositories.js'
+import { REPOSITORIES, type BranchName, type RepositoryName } from '../git/repositories.js'
 import { prepareRepository, type PreparedRepository } from '../git/prepare.js'
 import { collectRepositoryHistory } from '../git/story-history.js'
 import {
@@ -49,7 +49,7 @@ export async function prepareJob(
   const log = logger.child({ job_id: jobId, batch_id: claim.job.batch_id, stage: 'PREPARING_CODE' })
 
   const snapshots: Array<{
-    repository_name: (typeof REPOSITORIES)[number]['name']
+    repository_name: RepositoryName
     requested_branch: BranchName
     commit_sha: string
     commit_subject: string | null

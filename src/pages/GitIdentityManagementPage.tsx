@@ -215,10 +215,10 @@ export function GitIdentityManagementPage({ isAdmin }: { isAdmin: boolean }) {
           <Form.Item
             name="gitlabUsername"
             label="GitLab 用户名"
-            extra="就是 git.kingdee.com 个人设置里 Account 页面的 Path，例如 yuxuan_xue。"
+            extra="就是 git.example.com 个人设置里 Account 页面的 Path，例如 test_user。"
             rules={[{ pattern: /^[A-Za-z0-9][A-Za-z0-9_.-]{0,48}$/, message: '只能包含字母、数字、下划线、点和短横线' }]}
           >
-            <Input placeholder="yuxuan_xue" autoComplete="off" onChange={() => resetDiscovery()} />
+            <Input placeholder="test_user" autoComplete="off" onChange={() => resetDiscovery()} />
           </Form.Item>
           <div style={{ marginBottom: 16 }}>
             <Button

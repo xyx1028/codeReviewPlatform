@@ -9,7 +9,6 @@ import type { WorkerConfig } from '../config.js'
 import type { JobsDb, PreparationClaim } from '../db/jobs.js'
 import { collectRepositoryHistory, type CollectedRepositoryHistory } from '../git/story-history.js'
 import { runCommand } from '../git/run.js'
-import type { RepositoryName } from '../git/repositories.js'
 import { Logger } from '../logger.js'
 import { REPOSITORY_NAMES } from '../git/repositories.js'
 import { prepareJob } from '../pipeline/prepare-job.js'
@@ -159,7 +158,7 @@ describe('V1.11 preparation integration', () => {
       return history(input.prepared.repository, input.prepared.commitSha)
     }) as never
     const gitlabClient = {
-      collectRepositoryMergeRequests: vi.fn(async (input: { repository: RepositoryName }) => {
+      collectRepositoryMergeRequests: vi.fn(async (input: { repository: string }) => {
         calls.push(`mr:${input.repository}`)
         return {
           repository: input.repository,

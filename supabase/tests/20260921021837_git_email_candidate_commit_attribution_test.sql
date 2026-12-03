@@ -62,7 +62,7 @@ begin
   perform set_config('request.jwt.claims',json_build_object(
     'sub',v_owner::text,'role','authenticated')::text,true);
   set local role authenticated;
-  v_discovery:=public.enqueue_my_git_email_discovery('jin_gu');
+  v_discovery:=public.enqueue_my_git_email_discovery('sample_one');
   reset role;
 
   v_claim:=public.claim_next_git_email_discovery(v_worker,90);
@@ -70,11 +70,11 @@ begin
   v_token:=(v_claim->>'claim_token')::uuid;
 
   v_result:=public.complete_git_email_discovery(
-    v_discovery,v_worker,v_token,'2956','jin_gu',40,false,
+    v_discovery,v_worker,v_token,'2956','sample_one',40,false,
     jsonb_build_array(
       jsonb_build_object(
-        'email','jin_gu@kingdee.com',
-        'author_names',jsonb_build_array('jin_gu'),
+        'email','sample_one@example.com',
+        'author_names',jsonb_build_array('sample_one'),
         'commit_count',100,
         'last_committed_at','2026-09-19T10:00:00+08:00',
         'repositories',jsonb_build_object('kdmanage-backend',60,'tmanage-backend',40),
@@ -82,8 +82,8 @@ begin
         'match_reason','GITLAB_EMAIL_MATCH'
       ),
       jsonb_build_object(
-        'email','kingdee@m2607-0072.local',
-        'author_names',jsonb_build_array('jin_gu'),
+        'email','developer@developer.local',
+        'author_names',jsonb_build_array('sample_one'),
         'commit_count',4,
         'last_committed_at','2026-09-10T10:00:00+08:00',
         'repositories',jsonb_build_object('tmanage-frontend',4),
@@ -92,8 +92,8 @@ begin
       ),
       -- 未知依据（旧/新版本混跑）不该让整次反查失败，落成 null
       jsonb_build_object(
-        'email','weird@kingdee.com',
-        'author_names',jsonb_build_array('jin_gu'),
+        'email','weird@example.com',
+        'author_names',jsonb_build_array('sample_one'),
         'commit_count',1,
         'repositories',jsonb_build_object('tmanage-backend',1),
         'merge_request_refs',jsonb_build_array('tmanage-backend!3653'),
@@ -121,7 +121,7 @@ begin
     'the requester sees how many foreign emails were dropped');
   perform pg_temp.assert(
     (v_view->'candidates'->0->>'match_reason')='GITLAB_EMAIL_MATCH'
-    and (v_view->'candidates'->0->>'email')='jin_gu@kingdee.com'
+    and (v_view->'candidates'->0->>'email')='sample_one@example.com'
     and (v_view->'candidates'->2->>'match_reason') is null,
     'each candidate carries its attribution reason');
   perform pg_temp.assert(v_view::text not like '%email_fingerprint%'
@@ -158,7 +158,7 @@ begin
   perform set_config('request.jwt.claims',json_build_object(
     'sub',v_owner::text,'role','authenticated')::text,true);
   set local role authenticated;
-  v_discovery:=public.enqueue_my_git_email_discovery('jin_gu');
+  v_discovery:=public.enqueue_my_git_email_discovery('sample_one');
   reset role;
   v_claim:=public.claim_next_git_email_discovery(v_worker,90);
   v_token:=(v_claim->>'claim_token')::uuid;
@@ -167,12 +167,12 @@ begin
     p_worker_id=>v_worker,
     p_claim_token=>v_token,
     p_gitlab_user_id=>'2956',
-    p_gitlab_display_name=>'jin_gu',
+    p_gitlab_display_name=>'sample_one',
     p_merge_request_count=>40,
     p_partial=>false,
     p_candidates=>jsonb_build_array(jsonb_build_object(
-      'email','legacy@kingdee.com',
-      'author_names',jsonb_build_array('jin_gu'),
+      'email','legacy@example.com',
+      'author_names',jsonb_build_array('sample_one'),
       'commit_count',2,
       'repositories',jsonb_build_object('tmanage-backend',2),
       'merge_request_refs',jsonb_build_array('tmanage-backend!1')
@@ -187,7 +187,7 @@ begin
   -- 租约丢失的路径没有因为加参数而变化
   begin
     perform public.complete_git_email_discovery(
-      v_discovery,v_worker,gen_random_uuid(),'2956','jin_gu',40,false,'[]'::jsonb,0);
+      v_discovery,v_worker,gen_random_uuid(),'2956','sample_one',40,false,'[]'::jsonb,0);
     perform pg_temp.assert(false,'a wrong claim token cannot complete');
   exception when others then
     get stacked diagnostics v_error=message_text;

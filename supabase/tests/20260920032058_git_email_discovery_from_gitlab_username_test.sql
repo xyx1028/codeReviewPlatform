@@ -28,8 +28,8 @@ declare
   v_git uuid;
   v_expected text;
   v_error text;
-  v_email text:='YuXuan.Xue@Kingdee.Com';
-  v_normalized text:='yuxuan.xue@kingdee.com';
+  v_email text:='Test.User@Example.com';
+  v_normalized text:='test.user@example.com';
 begin
   insert into auth.users(id,email) values
     (v_owner,'v113-owner@example.invalid'),
@@ -64,12 +64,12 @@ begin
     get stacked diagnostics v_error=message_text;
     perform pg_temp.assert(v_error='GITLAB_USERNAME_INVALID','invalid username returns a stable code');
   end;
-  v_discovery:=public.enqueue_my_git_email_discovery('yuxuan_xue');
-  perform pg_temp.assert(public.enqueue_my_git_email_discovery('yuxuan_xue')=v_discovery,
+  v_discovery:=public.enqueue_my_git_email_discovery('test_user');
+  perform pg_temp.assert(public.enqueue_my_git_email_discovery('test_user')=v_discovery,
     'a second click reuses the active discovery instead of queueing a duplicate');
   v_view:=public.get_my_git_email_discovery(v_discovery);
   perform pg_temp.assert(v_view->>'status'='QUEUED'
-    and v_view->>'gitlab_username'='yuxuan_xue'
+    and v_view->>'gitlab_username'='test_user'
     and jsonb_array_length(v_view->'candidates')=0,
     'a fresh discovery is QUEUED with no candidates');
   reset role;
@@ -98,7 +98,7 @@ begin
 
   v_claim:=public.claim_next_git_email_discovery(v_worker,90);
   perform pg_temp.assert((v_claim->>'id')::uuid=v_discovery
-    and v_claim->>'gitlab_username'='yuxuan_xue'
+    and v_claim->>'gitlab_username'='test_user'
     and v_claim->>'claim_token' is not null,
     'the worker claims the queued discovery');
   -- 领取结果里不能出现请求人，Worker 不需要知道是谁在查
@@ -113,19 +113,19 @@ begin
     'a wrong claim token cannot heartbeat');
 
   v_result:=public.complete_git_email_discovery(
-    v_discovery,v_worker,v_token,'1001','薛宇轩',7,false,
+    v_discovery,v_worker,v_token,'1001','示例用户',7,false,
     jsonb_build_array(
       jsonb_build_object(
         'email',v_email,
-        'author_names',jsonb_build_array('薛宇轩','yuxuan_xue'),
+        'author_names',jsonb_build_array('示例用户','test_user'),
         'commit_count',12,
         'last_committed_at','2026-09-18T10:00:00+08:00',
         'repositories',jsonb_build_object('tmanage-backend',9,'kdmanage-backend',3),
         'merge_request_refs',jsonb_build_array('tmanage-backend!3725')
       ),
       jsonb_build_object(
-        'email','17751361028@163.com',
-        'author_names',jsonb_build_array('xyx'),
+        'email','old.user@example.com',
+        'author_names',jsonb_build_array('user_a'),
         'commit_count',3,
         'last_committed_at','2026-09-11T09:00:00+08:00',
         'repositories',jsonb_build_object('tmanage-backend',3),
@@ -138,16 +138,16 @@ begin
   perform pg_temp.assert((v_result->>'candidate_count')::integer=2,
     'invalid author emails are skipped instead of failing the whole callback');
   perform pg_temp.assert(
-    (select email_fingerprint=v_expected and masked_email='y***@kingdee.com' and email_domain='kingdee.com'
+    (select email_fingerprint=v_expected and masked_email='t***@example.com' and email_domain='example.com'
      from public.git_identity_email_candidate
-     where discovery_id=v_discovery and masked_email='y***@kingdee.com'),
+     where discovery_id=v_discovery and masked_email='t***@example.com'),
     'candidate stores the pepper HMAC and masked email');
   -- V1.13 调整（20260920050223）：候选行为了在页面上展示原文，会存 email_plain。
   -- 边界收在这里：只有这张临时表存明文，且必须是规范化后的小写形式。
   perform pg_temp.assert(
     (select email_plain=v_normalized
      from public.git_identity_email_candidate
-     where discovery_id=v_discovery and masked_email='y***@kingdee.com'),
+     where discovery_id=v_discovery and masked_email='t***@example.com'),
     'the short-lived candidate row keeps the normalized plaintext for display');
 
   ----------------------------------------------------------------------------
@@ -163,9 +163,9 @@ begin
     and (v_view->>'merge_request_count')::integer=7
     and v_view->>'gitlab_user_id'='1001',
     'the requester sees the finished discovery');
-  perform pg_temp.assert(v_view->'candidates'->0->>'masked_email'='y***@kingdee.com'
+  perform pg_temp.assert(v_view->'candidates'->0->>'masked_email'='t***@example.com'
     and (v_view->'candidates'->0->>'commit_count')::integer=12
-    and v_view->'candidates'->0->'author_names' ? '薛宇轩',
+    and v_view->'candidates'->0->'author_names' ? '示例用户',
     'candidates are ordered by commit count and carry the real author names');
   perform pg_temp.assert(v_view::text not ilike '%'||v_expected||'%',
     'the fingerprint never reaches the browser');
@@ -180,23 +180,23 @@ begin
   perform set_config('request.jwt.claims',json_build_object(
     'sub',v_owner::text,'role','authenticated')::text,true);
   set local role authenticated;
-  v_result:=public.upsert_my_git_identity_from_candidate(v_candidate,'薛宇轩','E-V113');
+  v_result:=public.upsert_my_git_identity_from_candidate(v_candidate,'示例用户','E-V113');
   reset role;
   v_git:=(v_result->>'git_identity_id')::uuid;
   perform pg_temp.assert(v_result->>'verification_status'='VERIFIED'
-    and v_result->>'masked_email'='y***@kingdee.com',
+    and v_result->>'masked_email'='t***@example.com',
     'selecting a candidate saves a VERIFIED identity');
   perform pg_temp.assert(
     (select email_fingerprint=v_expected
-       and gitlab_username='yuxuan_xue' and gitlab_user_id='1001'
-       and author_name_aliases @> array['薛宇轩']
+       and gitlab_username='test_user' and gitlab_user_id='1001'
+       and author_name_aliases @> array['示例用户']
      from public.developer_git_identity where id=v_git),
     'the saved row reuses the candidate fingerprint and GitLab identity');
-  -- 这一条是整个设计的底线：明文可以出现在临时候选里，但绝不进正式身份表。
+  -- 最终 schema 允许 author_email 用于本人显示与编辑回显；归属匹配仍使用指纹。
   perform pg_temp.assert(
-    (select to_jsonb(git)::text not ilike '%'||v_normalized||'%'
-     from public.developer_git_identity git where git.id=v_git),
-    'the identity row still holds no plaintext email');
+    (select author_email=v_normalized and email_fingerprint=v_expected
+     from public.developer_git_identity where id=v_git),
+    'the identity row keeps the normalized author email and matching fingerprint');
 
   ----------------------------------------------------------------------------
   -- 6. 门禁：别人的候选、过期的查询都不能用来伪造已验证身份
@@ -219,7 +219,7 @@ begin
     'sub',v_owner::text,'role','authenticated')::text,true);
   set local role authenticated;
   begin
-    perform public.upsert_my_git_identity_from_candidate(v_second_candidate,'薛宇轩','E-V113');
+    perform public.upsert_my_git_identity_from_candidate(v_second_candidate,'示例用户','E-V113');
     perform pg_temp.assert(false,'a stale discovery must not be usable');
   exception when others then
     get stacked diagnostics v_error=message_text;
@@ -235,7 +235,7 @@ begin
   perform set_config('request.jwt.claims',json_build_object(
     'sub',v_owner::text,'role','authenticated')::text,true);
   v_result:=public.upsert_my_git_identity_from_email(
-    null,'薛宇轩','E-V113','typed.by.hand@example.invalid',array[]::text[],null,null,null);
+    null,'示例用户','E-V113','typed.by.hand@example.invalid',array[]::text[],null,null,null);
   perform pg_temp.assert(v_result->>'verification_status'='UNVERIFIED',
     'a typed email is stored as UNVERIFIED because it carries no evidence');
   perform pg_temp.assert(exists(

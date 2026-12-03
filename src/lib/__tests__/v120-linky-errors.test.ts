@@ -65,9 +65,8 @@ describe('describeLinkyError', () => {
 })
 
 describe('linky-live', () => {
-  it('默认 base 指向 Linky 取数接口', () => {
-    expect(linkyApiBase()).toMatch(/\/quality-platform\/api\/linky$/)
-    expect(linkyApiBase().endsWith('/')).toBe(false)
+  it('未配置地址时默认停用，不回退到示例服务', () => {
+    expect(linkyApiBase()).toBeNull()
   })
 
   it('网络不可达的错误message 直接告诉用户要连内网，而不是"暂无数据"', () => {

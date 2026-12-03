@@ -275,7 +275,7 @@ begin
     'prompt', 'you are a reviewer',
     'command', 'rm -rf /',
     'api_key', 'sk-live-should-never-land',
-    'file_path', '/Users/kingdee/secret.ts',
+    'file_path', '/Users/developer/secret.ts',
     'stdout', 'lots of output',
     'authorization', 'Bearer abc.def.ghi',
     'url', 'https://internal.example.com/?token=1'
@@ -666,7 +666,7 @@ begin
           'prompt', 'system prompt body',
           'command', 'cat ~/.ssh/id_rsa',
           'api_key', 'sk-live-leak',
-          'file_path', '/Users/kingdee/codeReviewPlatform/src/App.tsx',
+          'file_path', '/Users/developer/codeReviewPlatform/src/App.tsx',
           'storage_locator', '/workspace/agent-sessions/abc.jsonl'
         )
       ),

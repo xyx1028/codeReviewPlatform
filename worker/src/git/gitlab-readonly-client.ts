@@ -2,10 +2,8 @@ import { createHash } from 'node:crypto'
 import { parseStructuredStoryIds } from '../analysis/story-commit-attribution.js'
 import {
   REPOSITORIES,
-  REPOSITORY_NAMES,
-  assertRepositoryName,
   normalizeGitLabBaseUrl,
-  type RepositoryName,
+  type RepositoryCatalogEntry,
 } from './repositories.js'
 
 export type MergeRequestEnrichmentStatus = 'UNAVAILABLE' | 'COMPLETE' | 'PARTIAL' | 'FAILED'
@@ -38,14 +36,14 @@ export interface RepositoryMergeRequestWire {
 }
 
 export interface RepositoryMergeRequestEnrichment {
-  repository: RepositoryName
+  repository: string
   status: MergeRequestEnrichmentStatus
   errorCode: string | null
   mergeRequests: RepositoryMergeRequestWire[]
 }
 
 export interface CollectRepositoryMergeRequestsInput {
-  repository: RepositoryName
+  repository: string
   targetBranch: string
   rangeStartAt: string
   rangeEndAt: string
@@ -103,6 +101,8 @@ export interface GitLabReadonlyClientOptions {
   perPage?: number
   fetchImpl?: typeof fetch
   now?: () => Date
+  /** Test fixture or an explicitly trusted deployment catalog; defaults to the generated whitelist. */
+  repositories?: readonly RepositoryCatalogEntry[]
 }
 
 export class GitLabReadonlyError extends Error {
@@ -205,11 +205,6 @@ function stableJson(value: unknown): string {
     .join(',')}}`
 }
 
-function projectPath(repository: RepositoryName): string {
-  const entry = REPOSITORIES.find((candidate) => candidate.name === repository)!
-  return entry.path.replace(/^\//, '').replace(/\.git$/, '')
-}
-
 function normalizeCommitMemberships(
   commits: readonly string[],
   mergeCommitSha: string | null,
@@ -235,6 +230,8 @@ export class GitLabReadonlyClient {
   private readonly perPage: number
   private readonly fetchImpl: typeof fetch
   private readonly now: () => Date
+  private readonly repositories: readonly RepositoryCatalogEntry[]
+  private readonly repositoryNames: readonly string[]
   /** 邮箱 → GitLab 账号归属的一次性缓存（同一次反查里同一个邮箱只查一次）。 */
   private readonly emailOwnerCache = new Map<string, { userId: number | null; failed: boolean }>()
 
@@ -246,6 +243,11 @@ export class GitLabReadonlyClient {
     this.perPage = options.perPage ?? DEFAULT_PER_PAGE
     this.fetchImpl = options.fetchImpl ?? fetch
     this.now = options.now ?? (() => new Date())
+    this.repositories = options.repositories ?? REPOSITORIES
+    this.repositoryNames = this.repositories.map((repository) => repository.name)
+    if (this.repositories.length === 0 || new Set(this.repositoryNames).size !== this.repositories.length) {
+      throw new GitLabReadonlyError('MR_METADATA_CONFIG_INVALID', 'GitLab repository catalog is invalid')
+    }
     if (!Number.isInteger(this.timeoutMs) || this.timeoutMs < 100 || this.timeoutMs > 120_000) {
       throw new GitLabReadonlyError('MR_METADATA_CONFIG_INVALID', 'GitLab API timeout is invalid')
     }
@@ -257,10 +259,23 @@ export class GitLabReadonlyClient {
     }
   }
 
+  private assertRepository(value: string): string {
+    if (!this.repositoryNames.includes(value)) {
+      throw new GitLabReadonlyError('REPOSITORY_NOT_ALLOWED', 'repository not in whitelist')
+    }
+    return value
+  }
+
+  private projectPath(repository: string): string {
+    const entry = this.repositories.find((candidate) => candidate.name === repository)
+    if (!entry) throw new GitLabReadonlyError('REPOSITORY_NOT_ALLOWED', 'repository not in whitelist')
+    return entry.path.replace(/^\//, '').replace(/\.git$/, '')
+  }
+
   async collectRepositoryMergeRequests(
     input: CollectRepositoryMergeRequestsInput,
   ): Promise<RepositoryMergeRequestEnrichment> {
-    const repository = assertRepositoryName(input.repository)
+    const repository = this.assertRepository(input.repository)
     if (this.apiToken === null) {
       return {
         repository,
@@ -270,7 +285,7 @@ export class GitLabReadonlyClient {
       }
     }
 
-    const providerProjectId = projectPath(repository)
+    const providerProjectId = this.projectPath(repository)
     let rawMergeRequests: unknown[]
     try {
       rawMergeRequests = await this.paginate(
@@ -448,7 +463,7 @@ export class GitLabReadonlyClient {
     ).toISOString()
 
     interface AuthoredMergeRequest {
-      repository: RepositoryName
+      repository: string
       iid: number
       updatedAt: string
       /** 源分支是共享分支 → 这是集成 MR，里面的提交属于全组人。 */
@@ -457,10 +472,10 @@ export class GitLabReadonlyClient {
     const authored: AuthoredMergeRequest[] = []
     let partial = false
 
-    for (const repository of REPOSITORY_NAMES) {
+    for (const repository of this.repositoryNames) {
       try {
         const rows = await this.paginate(
-          `/api/v4/projects/${encodeURIComponent(projectPath(repository))}/merge_requests`,
+          `/api/v4/projects/${encodeURIComponent(this.projectPath(repository))}/merge_requests`,
           {
             author_id: String(userId),
             scope: 'all',
@@ -499,7 +514,7 @@ export class GitLabReadonlyClient {
       authorNames: Set<string>
       shas: Set<string>
       lastCommittedAt: string | null
-      repositories: Map<RepositoryName, Set<string>>
+      repositories: Map<string, Set<string>>
       mergeRequestRefs: Set<string>
       /** 在本人提的某个**非集成** MR 里是唯一的作者邮箱。 */
       soleAuthorInOwnMergeRequest: boolean
@@ -510,7 +525,7 @@ export class GitLabReadonlyClient {
       let commits: unknown[]
       try {
         commits = await this.paginate(
-          `/api/v4/projects/${encodeURIComponent(projectPath(mergeRequest.repository))}`
+          `/api/v4/projects/${encodeURIComponent(this.projectPath(mergeRequest.repository))}`
           + `/merge_requests/${mergeRequest.iid}/commits`,
         )
       } catch {
@@ -536,7 +551,7 @@ export class GitLabReadonlyClient {
             authorNames: new Set<string>(),
             shas: new Set<string>(),
             lastCommittedAt: null,
-            repositories: new Map<RepositoryName, Set<string>>(),
+            repositories: new Map<string, Set<string>>(),
             mergeRequestRefs: new Set<string>(),
             soleAuthorInOwnMergeRequest: false,
           }

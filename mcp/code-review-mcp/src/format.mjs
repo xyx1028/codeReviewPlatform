@@ -335,7 +335,7 @@ export function formatPreflightRejection({ reason, request, facet = null }) {
 /** 错误码 → 处置建议。缺席的码原样透出，绝不吞掉。 */
 const ERROR_HINTS = {
   STORY_CODE_REQUIRED:
-    '需要需求编号：story_code（一条）或 story_codes（多条，例如 ["US-2026-000001","US-2026-000002"]）给一个即可。',
+    '需要需求编号：story_code（一条）或 story_codes（多条，例如 ["US-2099-000001","US-2099-000002"]）给一个即可。',
   STORY_CODE_INVALID: '需求编号不合法。',
   STORY_CODES_INVALID: 'story_codes 必须是字符串数组。',
   WORKSPACE_NAME_REQUIRED: '需要需求所在的项目组（workspace_name）。',

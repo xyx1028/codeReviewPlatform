@@ -19,16 +19,14 @@
  *     `workspace_name` —— 这就是"只给编号也能反查项目组"的依据。
  */
 
-export const DEFAULT_LINKY_BASE_URL =
-  'https://linky.kingdee.com/quality-platform/api/linky'
+export const DEFAULT_LINKY_BASE_URL = null
 
 /**
  * 健康探针默认用的项目组名。
  *
- * 必须是一个**真实存在**的组：探一个不存在的名字时上游在本地短路返回空列表，
- * 探针会永远报"健康"，于是它要防的那个误判（拿上游故障去否认真实需求）照样会发生。
+ * 默认为空，空值会在发起请求前报告配置缺失。启用集成时必须配置真实存在的组。
  */
-export const DEFAULT_LINKY_HEALTH_WORKSPACE = '工具开发组'
+export const DEFAULT_LINKY_HEALTH_WORKSPACE = ''
 
 /** 单次响应体上限。校验只读几个标量字段，不需要为大正文留空间。 */
 const MAX_RESPONSE_BYTES = 4 * 1024 * 1024
@@ -248,7 +246,7 @@ export class LinkyReadOnlyClient {
    * **必须按某个真实项目组查，不能用跨组查询。** 两个实测理由（2026-10-20，新域名）：
    *
    *   · 跨组查询先汇总再分页，`/stories?page=1&page_size=1` 要 15.06 秒；
-   *     指定 `workspace_name=工具开发组` 只要 0.45 秒。探针挂在 15 秒上毫无意义。
+   *     指定 `workspace_name=example-workspace` 只要 0.45 秒。探针挂在 15 秒上毫无意义。
    *   · 探一个**不存在**的组名检测不出凭据失效：名字匹配不到工作区时，上游在本地就
    *     短路返回 `200 {"items":[],"total":0}`，根本不会去调 Linky。所以探针用的名字
    *     必须真实存在，否则它永远报"健康"。
@@ -256,6 +254,15 @@ export class LinkyReadOnlyClient {
    * 返回 `{ healthy, error }`。不抛错：它本身是一次辅助判断，失败了也只是让结论更保守。
    */
   async probeHealth() {
+    if (String(this.#healthWorkspace ?? '').trim() === '') {
+      return {
+        healthy: false,
+        error: new LinkyLookupError(
+          '未配置健康探针项目组。请设置 CRP_LINKY_HEALTH_WORKSPACE 为真实存在的项目组。',
+          { code: 'LINKY_HEALTH_PROBE_MISCONFIGURED', unverifiable: true },
+        ),
+      }
+    }
     try {
       const payload = await this.#getJson(
         '/stories',
@@ -288,7 +295,7 @@ export class LinkyReadOnlyClient {
    * 按项目组列需求。
    *
    * **只按组查，不做跨组查询。** 跨组时上游先汇总再分页，实测 15.06 秒；
-   * 指定组 1.05 秒就能拿回 200 条（2026-10-20 实测，`工具开发组` 共 275 条）。
+   * 指定组 1.05 秒就能拿回 200 条（2026-10-20 实测，`example-workspace` 共 275 条）。
    *
    * 列表端点是**唯一**给出可读「迭代 / 发布窗口 / 关联特性 / 状态 / 负责人」的地方 ——
    * 详情端点这几个字段是 null 或内部码。所以确认卡片上的这些值只能来自这里。

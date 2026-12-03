@@ -3,7 +3,7 @@
 --
 -- 原实现只按 author_id 过滤 MR，不过滤 MR 里的提交。审核人会提 `feature_sit -> release`
 -- 这类集成 MR，里面带着全组人的提交，于是他的候选列表里排第一的往往是别人的邮箱
--- （实测 jin_gu：14 个候选，第一个是 hook_wang@kingdee.com 的 156 条提交）。
+-- （实测 sample_one：14 个候选，第一个是 sample_two@example.com 的 156 条提交）。
 --
 -- Worker 侧改成逐个邮箱要求可核对的归属依据，这里只做两件事：
 --   1. 把依据（match_reason）连同候选一起落库，让界面能说清"它为什么在列表里"；

@@ -1,8 +1,8 @@
-# Unified company release image for the code review platform.
+# Unified release image for the code review platform.
 # The default command is the outbound-only Worker. The same immutable image also
 # contains the browser SPA and remote MCP. Compose selects distinct commands,
 # so one CI artifact yields independent Worker, Web, and MCP containers.
-FROM kcr.kingdee.com/ai-2030/node:24-bookworm-slim-amd64
+FROM node:24-bookworm-slim
 
 # git + ripgrep are required by the read-only code tools; ca-certificates for TLS.
 # procps provides `ps`, which acp-process-supervisor.ts uses as
@@ -70,9 +70,9 @@ RUN test -f /app/worker/harness/code-review-acp/v4-capability-contract.json
 # volatile-session-persistence 与 model-budget-governor（前者被 JSONL 持久化替换，后者被
 # 跨 Agent 的分层预算取代）。链错的后果是容器里 profile 解析不到插件而启动失败，
 # 所以下面用 `test -d` 在构建期就把它挡住，而不是留到运行时。
-# The company build executor does not support BuildKit bind mounts. Copy only
-# this company Dockerfile for the contract check, then remove it before the
-# image layer is finalized. Dockerfile.worker is never copied into this image.
+# The build executor does not support BuildKit bind mounts. Copy only this
+# Dockerfile for the contract check, then remove it before the image layer is
+# finalized. Dockerfile.worker is never copied into this image.
 RUN WORKER_DOCKERFILE=Dockerfile.workercompany npm run worker:build \
   && WORKER_DOCKERFILE=Dockerfile.workercompany npm run build:selfhost \
   && mkdir -p /app/node_modules/@codereview \

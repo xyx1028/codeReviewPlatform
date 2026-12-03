@@ -5,21 +5,27 @@
  * 有一个"上次同步到什么时候"的中间状态，而那个状态本身就是误导。接口 CORS 全开
  * （实测回显任意 Origin），所以浏览器可以直接读。
  *
- * 代价写在类型上：这个接口只在公司内网/VPN 可达（域名在内网 DNS 下解析到 172.18.x.x），
- * 所以拿不到数据时必须明确告诉用户"你不在内网"，而不是显示一个空列表假装没有需求。
+ * 如果接口只在专用网络/VPN 可达，拿不到数据时必须明确提示网络不可达，
+ * 而不是显示一个空列表假装没有需求。
  *
- * 这里**只读**。把需求落进批次是另一条路径（`request_linky_batch_import` → Worker 在内网
- * 侧取数并冻结），原因是：让浏览器提供"需求正文"这一评审输入，平台无从判断它是否真的
+ * 这里**只读**。把需求落进批次是另一条路径（`request_linky_batch_import` → Worker
+ * 取数并冻结），原因是：让浏览器提供"需求正文"这一评审输入，平台无从判断它是否真的
  * 来自 Linky。
  */
 
 import { runtimeConfig } from './runtime-config'
 
-const DEFAULT_BASE = 'https://linky.kingdee.com/quality-platform/api/linky'
-
-export function linkyApiBase(): string {
+export function linkyApiBase(): string | null {
   const configured = runtimeConfig.linkyApiBaseUrl
-  return (configured && configured.trim() !== '' ? configured : DEFAULT_BASE).replace(/\/+$/, '')
+  return configured && configured.trim() !== '' ? configured.replace(/\/+$/, '') : null
+}
+
+function requireLinkyApiBase(): string {
+  const base = linkyApiBase()
+  if (base === null) {
+    throw new LinkyLiveError('未配置 Linky 取数接口，相关功能已停用；需要时请在部署配置中显式设置地址。', 'DISABLED')
+  }
+  return base
 }
 
 export interface LinkyLiveStory {
@@ -55,7 +61,7 @@ export interface LinkyLiveAttachment {
   downloadUrl: string
 }
 
-export type LinkyLiveErrorKind = 'NETWORK' | 'NOT_FOUND' | 'HTTP' | 'PARSE' | 'TIMEOUT'
+export type LinkyLiveErrorKind = 'NETWORK' | 'NOT_FOUND' | 'HTTP' | 'PARSE' | 'TIMEOUT' | 'DISABLED'
 
 export class LinkyLiveError extends Error {
   readonly kind: LinkyLiveErrorKind
@@ -68,7 +74,7 @@ export class LinkyLiveError extends Error {
 }
 
 const UNREACHABLE =
-  'Linky 取数接口连不上。它只在公司内网可达，请确认已连上公司网络或 VPN（页面本身不需要内网）。'
+  'Linky 取数接口连不上。请确认当前网络或 VPN 可以访问部署时配置的服务地址。'
 
 function text(value: unknown): string | null {
   if (typeof value !== 'string') return null
@@ -159,7 +165,7 @@ function toStory(raw: Record<string, unknown>): LinkyLiveStory | null {
 export async function fetchLinkyStories(
   options: { workspaceName?: string | null; signal?: AbortSignal; maxPages?: number } = {},
 ): Promise<{ stories: LinkyLiveStory[]; total: number; scopes: number }> {
-  const base = linkyApiBase()
+  const base = requireLinkyApiBase()
   const maxPages = Math.max(options.maxPages ?? 12, 1)
   const collected: LinkyLiveStory[] = []
   let total = 0
@@ -194,7 +200,7 @@ export async function fetchLinkyStoryDetail(
 ): Promise<LinkyLiveDetail> {
   // 列表已提供 issue UUID；直接定位，避免上游按格式化编号逐个工作区查找。
   const payload = await getJson(
-    `${linkyApiBase()}/stories/${encodeURIComponent(issueId ?? storyCode)}`,
+    `${requireLinkyApiBase()}/stories/${encodeURIComponent(issueId ?? storyCode)}`,
     signal,
     'detail',
   )
@@ -232,8 +238,9 @@ export async function fetchLinkyAttachments(
   issueId?: string,
 ): Promise<LinkyLiveAttachment[]> {
   const storyId = encodeURIComponent(issueId ?? storyCode)
+  const base = requireLinkyApiBase()
   const payload = await getJson(
-    `${linkyApiBase()}/stories/${storyId}/attachments`,
+    `${base}/stories/${storyId}/attachments`,
     signal,
     'attachments',
   )
@@ -254,7 +261,7 @@ export async function fetchLinkyAttachments(
       contentType: text(item.content_type),
       sizeBytes: typeof item.size_bytes === 'number' ? item.size_bytes : null,
       // 刻意用平台的下载端点而不是上游返回的 download_url：后者实测直连返回 401。
-      downloadUrl: `${linkyApiBase()}/stories/${storyId}/attachments/${encodeURIComponent(id)}/download`,
+      downloadUrl: `${base}/stories/${storyId}/attachments/${encodeURIComponent(id)}/download`,
     })
   }
   return result

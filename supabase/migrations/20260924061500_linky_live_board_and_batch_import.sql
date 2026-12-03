@@ -24,7 +24,7 @@ create table if not exists public.linky_batch_import_request (
   id uuid primary key default gen_random_uuid(),
   batch_id uuid not null references public.review_batch(id) on delete cascade,
   -- 这批需求的来源定义：项目组 +（可选）发布窗口。它同时是给人看的审计线索 ——
-  -- 「这个批次分析的是工具开发组 R20261016 这一窗口的需求」。
+  -- 「这个批次分析的是example-workspace R20991016 这一窗口的需求」。
   workspace_id uuid,
   workspace_name text not null,
   release_window text,

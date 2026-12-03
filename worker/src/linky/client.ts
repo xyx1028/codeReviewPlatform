@@ -3,7 +3,7 @@
  *
  * 走 `net/proxy-http.ts` 的手工 CONNECT 隧道，而不是全局 fetch 代理：
  * 内网只能经 Mac 宿主机代理访问，但把全局代理打开会连带改道 Supabase、GitLab 与
- * Harness 的流量。实测数据（2026-09-24）：容器直连 `feature.kingdee.com:2055` 超时；
+ * Harness 的流量。实测数据（2026-09-24）：容器直连 `linky.example.com` 超时；
  * 经宿主机代理且代理放开了 2055 端口后 200，1.5 秒。
  *
  * 这个类只读，且只会拼四个固定路径。base URL 只来自 Worker 配置，不接受任何来自

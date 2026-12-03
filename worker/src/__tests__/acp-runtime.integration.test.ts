@@ -511,7 +511,7 @@ describe.skipIf(!ENABLED)('transient upstream 502 (real dsh process)', () => {
 
       expect(result.failedRequests).toBe(1)
       // The turn never reaches the submission tool; it fails outright with the
-      // exact message production logged for batch 032bea72's US-2026-008708.
+      // exact message production logged for batch 032bea72's US-2099-008708.
       expect(result.stopReason).not.toBe('end_turn')
       expect(result.error).toContain('turn failed: 502 model endpoint unreachable from this Mac')
       expect(result.submissions).toBe(0)

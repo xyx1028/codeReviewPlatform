@@ -77,7 +77,7 @@ begin
   perform set_config('request.jwt.claims',
     json_build_object('sub', v_viewer::text, 'role', 'authenticated')::text, true);
   begin
-    perform public.request_linky_batch_import(v_batch, '工具开发组', array['US-1']);
+    perform public.request_linky_batch_import(v_batch, 'example-workspace', array['US-1']);
     raise exception 'VIEWER must not request an import';
   exception when others then
     v_error := SQLERRM;
@@ -97,7 +97,7 @@ begin
   end;
 
   begin
-    perform public.request_linky_batch_import(v_batch, '工具开发组', array[]::text[]);
+    perform public.request_linky_batch_import(v_batch, 'example-workspace', array[]::text[]);
     raise exception 'empty selection must fail';
   exception when others then
     v_error := SQLERRM;
@@ -105,7 +105,7 @@ begin
   end;
 
   begin
-    perform public.request_linky_batch_import(v_other_batch, '工具开发组', array['US-1']);
+    perform public.request_linky_batch_import(v_other_batch, 'example-workspace', array['US-1']);
     raise exception 'a REVIEWER must not import into someone else batch';
   exception when others then
     v_error := SQLERRM;
@@ -114,15 +114,15 @@ begin
   end;
 
   v_request := public.request_linky_batch_import(
-    v_batch, '工具开发组', array['US-2026-012147', 'US-2026-011941', '  ', 'US-2026-012147'],
-    null, 'R20261016'
+    v_batch, 'example-workspace', array['US-2099-012147', 'US-2099-011941', '  ', 'US-2099-012147'],
+    null, 'R20991016'
   );
   perform pg_temp.assert(
     (select array_length(story_codes, 1) = 2 and stories_total = 2
      from public.linky_batch_import_request where id = v_request),
     'story codes are de-duplicated and blanks dropped'
   );
-  v_same := public.request_linky_batch_import(v_batch, '工具开发组', array['US-2026-012147']);
+  v_same := public.request_linky_batch_import(v_batch, 'example-workspace', array['US-2099-012147']);
   perform pg_temp.assert(v_request = v_same, 'one active request per batch (idempotent)');
   select count(*) into v_count from public.linky_batch_import_request where batch_id = v_batch;
   perform pg_temp.assert(v_count = 1, 'no second row for the same batch');
@@ -168,7 +168,7 @@ begin
   -- 租约不对时不许写。
   begin
     perform public.commit_linky_batch_story(v_request, 'worker-v120r', gen_random_uuid(),
-      jsonb_build_object('story_code', 'US-2026-012147', 'title', 'x', 'requirement_detail', 'y'),
+      jsonb_build_object('story_code', 'US-2099-012147', 'title', 'x', 'requirement_detail', 'y'),
       '[]'::jsonb);
     raise exception 'a wrong claim token must not write review_story';
   exception when others then
@@ -178,23 +178,23 @@ begin
 
   v_story := public.commit_linky_batch_story(v_request, 'worker-v120r', v_token,
     jsonb_build_object(
-      'story_code', 'US-2026-012147',
+      'story_code', 'US-2099-012147',
       'issue_id', '3677a47f-94ef-45ce-b279-c3ee8e97be13',
       'title', 'mcphub 增加 oauth 无 secret 鉴权',
       'workspace_id', '3bb2fffc-1b01-49a5-8e01-f1890d687894',
-      'workspace_name', '工具开发组',
+      'workspace_name', 'example-workspace',
       'status_label', '需求编写完成',
-      'assignee_name', '何翘楚',
-      'iteration', '202610-1（0928-1016）',
-      'release_window', 'R20261016',
+      'assignee_name', '测试成员',
+      'iteration', '示例发布窗口',
+      'release_window', 'R20991016',
       'subject_name', '【MCP】能力增强与体验优化',
       'requirement_detail', 'mcphub 需要支持标准 OAuth 授权码 + PKCE 模式。',
       'team', jsonb_build_object(
-        'req', jsonb_build_array(jsonb_build_object('name', '何翘楚')),
-        'dev', jsonb_build_array(jsonb_build_object('name', '王鹏程'), jsonb_build_object('name', '史陈龙')),
+        'req', jsonb_build_array(jsonb_build_object('name', '测试成员')),
+        'dev', jsonb_build_array(jsonb_build_object('name', '开发成员甲'), jsonb_build_object('name', '开发成员乙')),
         'test', jsonb_build_array()
       ),
-      'field_values', jsonb_build_object('gf_number', 'US-2026-012147')
+      'field_values', jsonb_build_object('gf_number', 'US-2099-012147')
     ),
     jsonb_build_array(jsonb_build_object(
       'linky_attachment_id', '01a08f41-08cb-7940-9a40-05e931d46aa0',
@@ -208,12 +208,12 @@ begin
   perform pg_temp.assert(v_story is not null, 'the story row is created');
   perform pg_temp.assert(
     (select source_system = 'LINKY'
-        and owners_text = '王鹏程、史陈龙'
-        and requirement_handlers = '何翘楚'
+        and owners_text = '开发成员甲、开发成员乙'
+        and requirement_handlers = '测试成员'
         and test_handlers is null
-        and project_name = '工具开发组'
-        and iteration_name = '202610-1（0928-1016）'
-        and release_window = 'R20261016'
+        and project_name = 'example-workspace'
+        and iteration_name = '示例发布窗口'
+        and release_window = 'R20991016'
         and source_status = '需求编写完成'
         and subject_name = '【MCP】能力增强与体验优化'
         and requirement_detail like 'mcphub 需要支持标准 OAuth%'
@@ -235,9 +235,9 @@ begin
   -- 提交的语义是**整体替换**（Worker 每次都送完整 payload），所以这里也送全字段；
   -- 只送一半会把没送的列覆盖成 null —— 那是正确行为，不是 bug。
   perform public.commit_linky_batch_story(v_request, 'worker-v120r', v_token,
-    jsonb_build_object('story_code', 'US-2026-012147', 'title', '改了标题',
-      'requirement_detail', '改了正文', 'workspace_name', '工具开发组',
-      'iteration', '202610-1（0928-1016）', 'release_window', 'R20261016',
+    jsonb_build_object('story_code', 'US-2099-012147', 'title', '改了标题',
+      'requirement_detail', '改了正文', 'workspace_name', 'example-workspace',
+      'iteration', '示例发布窗口', 'release_window', 'R20991016',
       'status_label', '需求编写完成', 'subject_name', '【MCP】能力增强与体验优化'),
     '[]'::jsonb);
   select count(*) into v_count from public.review_story where batch_id = v_batch;
@@ -247,9 +247,9 @@ begin
 
   -- 再提交一次（完整 payload + 一个新附件），供后面的孤儿判定用例使用。
   perform public.commit_linky_batch_story(v_request, 'worker-v120r', v_token,
-    jsonb_build_object('story_code', 'US-2026-012147', 'title', '改了标题',
-      'requirement_detail', '改了正文', 'workspace_name', '工具开发组',
-      'iteration', '202610-1（0928-1016）', 'release_window', 'R20261016',
+    jsonb_build_object('story_code', 'US-2099-012147', 'title', '改了标题',
+      'requirement_detail', '改了正文', 'workspace_name', 'example-workspace',
+      'iteration', '示例发布窗口', 'release_window', 'R20991016',
       'status_label', '需求编写完成', 'subject_name', '【MCP】能力增强与体验优化'),
     jsonb_build_array(jsonb_build_object(
       'linky_attachment_id', 'att-x', 'filename', 'a.md', 'size_bytes', '10',
@@ -260,12 +260,12 @@ begin
 
   perform pg_temp.assert(
     public.record_linky_batch_story_failure(v_request, 'worker-v120r', v_token,
-      'US-2026-011941', 'LINKY_NOT_FOUND', '上游删了', 0),
+      'US-2099-011941', 'LINKY_NOT_FOUND', '上游删了', 0),
     'per-story failures are recorded'
   );
   perform pg_temp.assert(
     (select jsonb_array_length(stories_failed) = 1
-        and stories_failed -> 0 ->> 'story_code' = 'US-2026-011941'
+        and stories_failed -> 0 ->> 'story_code' = 'US-2099-011941'
      from public.linky_batch_import_request where id = v_request),
     'the failure list names the story and the reason'
   );
@@ -292,7 +292,7 @@ begin
   from public.review_story story where story.id = v_story;
   perform pg_temp.assert(
     v_context ->> 'detailed_description' = '改了正文'
-      and v_context ->> 'iteration' = '202610-1（0928-1016）'
+      and v_context ->> 'iteration' = '示例发布窗口'
       and v_context ->> 'related_features' = '【MCP】能力增强与体验优化'
       and jsonb_array_length(v_context -> 'attachments') = 1
       and v_context -> 'attachments' -> 0 ->> 'filename' = 'a.md',

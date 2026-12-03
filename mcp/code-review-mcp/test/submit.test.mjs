@@ -27,7 +27,7 @@ const CONFIG = {
 }
 
 const VALID_ARGS = {
-  workspace_name: '灵基Foundation',
+  workspace_name: 'example-project',
   story_code: 'F-123456',
   branch: 'feature_dev',
   commit_window_days: 21,
@@ -85,7 +85,7 @@ function createFakeClient(overrides = {}) {
 test('参数校验：需求编号、项目组、分支、提交窗口都必须有效', () => {
   assert.equal(normalizeStoryCode('  F-1  '), 'F-1')
   assert.throws(() => normalizeStoryCode(''), /STORY_CODE_REQUIRED|需求编号/)
-  assert.equal(normalizeWorkspaceName(' 灵基 '), '灵基')
+  assert.equal(normalizeWorkspaceName(' 示例 '), '示例')
   assert.throws(() => normalizeWorkspaceName('   '), /项目组/)
   assert.equal(assertBranch('release'), 'release')
   assert.throws(() => assertBranch('main'), /feature_dev \/ feature_sit \/ release/)
@@ -139,7 +139,7 @@ test('提交成功：返回真实导入单编号，不伪造分析任务编号',
   )
   assert.deepEqual(importCall.args, {
     p_batch_id: 'batch-1',
-    p_workspace_name: '灵基Foundation',
+    p_workspace_name: 'example-project',
     p_story_codes: ['F-123456'],
     p_workspace_id: null,
     p_release_window: null,
@@ -207,7 +207,7 @@ test('回执包含批次编号、受理编号、参数、链接与固定提示�
     week_code: '20261013-MCP203542-007',
     import_request_id: 'import-1',
     story_code: 'F-1',
-    workspace_name: '灵基',
+    workspace_name: '示例',
     branch: 'release',
     commit_window_days: 28,
     model: 'kimi-k3',
@@ -217,7 +217,7 @@ test('回执包含批次编号、受理编号、参数、链接与固定提示�
     'batch-1',
     'import-1',
     'F-1',
-    '灵基',
+    '示例',
     'release',
     '28 天',
     'kimi-k3',

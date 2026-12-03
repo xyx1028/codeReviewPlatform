@@ -1,11 +1,11 @@
 /**
  * Linky 校验的时间预算与健康探针（V1.59）。
  *
- * 全部对着 2026-10-20 对**新域名** `linky.kingdee.com` 的实测写：
+ * 使用脱敏后的历史响应样例；示例服务并不公开可访问：
  *
  *   · `GET /stories/{code}` 命中        → 200，5.84 秒
  *   · `GET /stories/{code}` 未命中      → 404，**31.80 秒**（遍历完所有工作区才确认找不到）
- *   · `GET /stories?workspace_name=工具开发组&page_size=1` → 200，0.45～0.60 秒
+ *   · `GET /stories?workspace_name=example-workspace&page_size=1` → 200，0.45～0.60 秒
  *   · `GET /stories?page_size=1`（跨组）→ 200，**15.06 秒**（先汇总再分页）
  *
  * 这些数字直接决定两件事：详情与探针必须分开计时；探针绝不能用跨组查询。
@@ -17,7 +17,7 @@ import test from 'node:test'
 import { LinkyReadOnlyClient } from '../src/linky.mjs'
 import { loadConfig } from '../src/config.mjs'
 
-const BASE = 'https://linky.example.com/quality-platform/api/linky'
+const BASE = 'https://linky.example.com/api/linky'
 
 const BASE_ENV = {
   CRP_SUPABASE_URL: 'https://proj.supabase.co',
@@ -47,14 +47,14 @@ function jsonResponse(body, status = 200) {
 
 test('健康探针按真实项目组查，绝不用跨组查询（跨组实测 15 秒）', async () => {
   const { calls, fetchImpl } = recordingFetch(() => jsonResponse({ items: [{ id: 'x' }], total: 273 }))
-  const client = new LinkyReadOnlyClient({ baseUrl: BASE, fetchImpl, healthWorkspace: '工具开发组' })
+  const client = new LinkyReadOnlyClient({ baseUrl: BASE, fetchImpl, healthWorkspace: 'example-workspace' })
   const health = await client.probeHealth()
   assert.equal(health.healthy, true)
   assert.equal(calls.length, 1)
   const url = new URL(calls[0])
   assert.equal(
     url.searchParams.get('workspace_name'),
-    '工具开发组',
+    'example-workspace',
     '探针必须带 workspace_name，否则走的是 15 秒的跨组聚合',
   )
   assert.equal(url.searchParams.get('page_size'), '1', '探针只需要一条，不要拉整页')
@@ -76,7 +76,7 @@ test('探针识别上游凭据失效（外层 400 + 内层 invalid token）', as
   const { fetchImpl } = recordingFetch(() =>
     jsonResponse({ detail: 'Linky 返回错误（401）：invalid token' }, 400),
   )
-  const client = new LinkyReadOnlyClient({ baseUrl: BASE, fetchImpl })
+  const client = new LinkyReadOnlyClient({ baseUrl: BASE, fetchImpl, healthWorkspace: 'example-workspace' })
   const health = await client.probeHealth()
   assert.equal(health.healthy, false)
   assert.equal(health.error.code, 'LINKY_UPSTREAM_AUTH_FAILED')
@@ -113,44 +113,43 @@ test('探针超时与详情分开，且最坏路径留在客户端 60 秒上限�
 test('探针项目组与超时都可配置', () => {
   const config = loadConfig({
     ...BASE_ENV,
-    CRP_LINKY_HEALTH_WORKSPACE: '前端开发组',
+    CRP_LINKY_HEALTH_WORKSPACE: 'frontend-example',
     CRP_LINKY_HEALTH_TIMEOUT_MS: '5000',
     CRP_LINKY_TIMEOUT_MS: '40000',
   })
-  assert.equal(config.linky.healthWorkspace, '前端开发组')
+  assert.equal(config.linky.healthWorkspace, 'frontend-example')
   assert.equal(config.linky.healthTimeoutMs, 5000)
   assert.equal(config.linky.timeoutMs, 40_000)
 })
 
-test('默认 Linky 地址是新域名（旧的 feature.kingdee.com:2055 已不可用）', () => {
+test('未配置 Linky 时默认关闭，不使用示例地址', () => {
   const config = loadConfig({ ...BASE_ENV })
-  assert.match(config.linky.baseUrl, /^https:\/\/linky\.kingdee\.com\//)
-  assert.ok(!config.linky.baseUrl.includes(':2055'), '旧域名带端口，且实测已返回 invalid token')
+  assert.equal(config.linky.baseUrl, null)
 })
 
 test('详情响应里 attachments 为 null（无附件时上游就这么给）不该崩', async () => {
   const { fetchImpl } = recordingFetch(() =>
     jsonResponse({
       id: '3707fd6f-3264-45cb-9299-a43d24e9a292',
-      code: 'US-2026-017341',
+      code: 'US-2099-017341',
       title: '【server】【技能】技能加载优化',
-      workspace_name: '工具开发组',
+      workspace_name: 'example-workspace',
       status_label: '需求编写完成',
       status: 'te3L3uJF',
       attachments: null,
       field_values: { gf_description: 'x'.repeat(114) },
-      team: { req: [{ name: '张烨' }], dev: [{ name: '薛宇轩' }], test: [{ name: '王麒达' }] },
+      team: { req: [{ name: '需求成员甲' }], dev: [{ name: '示例用户' }], test: [{ name: '测试成员乙' }] },
     }),
   )
   const client = new LinkyReadOnlyClient({ baseUrl: BASE, fetchImpl })
   const { describeStory } = await import('../src/preflight.mjs')
-  const story = describeStory(await client.getStory('US-2026-017341'))
+  const story = describeStory(await client.getStory('US-2099-017341'))
   assert.equal(story.attachment_count, 0)
-  assert.equal(story.workspace_name, '工具开发组')
+  assert.equal(story.workspace_name, 'example-workspace')
   // 详情的 status 是内部码，可读值在 status_label。
   assert.equal(story.status_label, '需求编写完成')
   assert.equal(story.body_chars, 114)
-  assert.deepEqual(story.test_owners, ['王麒达'])
+  assert.deepEqual(story.test_owners, ['测试成员乙'])
 })
 
 test('需求编号经 encodeURIComponent，不拼出可控路径', async () => {

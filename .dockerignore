@@ -11,14 +11,19 @@ deepseekharness
 .vscode
 .codex
 .kiro
-.lingee
+**/clipboard-images/
 .local-db-backups
 artifacts
 outputs
 tmp
+worker.local.env
+repositories.config.json
+.worker
 semantic-review
 skill
-薛宇轩-69171-灵基Foundation
+*.xlsx
+*.xls
+*.pptx
 *.log
 .env
 .env.*
@@ -46,9 +51,9 @@ tsconfig.app.json
 tsconfig.node.json
 index.html
 
-# The Worker image intentionally excludes the browser source tree.  The
-# company Web Dockerfile needs these files to build the Vite SPA, while the
-# secret-bearing .env files above remain excluded for every image.
+# The Worker image intentionally excludes the browser source tree. The web
+# Dockerfile needs these files to build the Vite SPA, while the secret-bearing
+# .env files above remain excluded for every image.
 !src/
 !src/**
 !public/
@@ -65,3 +70,18 @@ index.html
 !supabase/
 !supabase/migrations/
 !supabase/migrations/**
+
+# Screenshots and local evidence are excluded by default. Only known product assets
+# may be re-included after the broader source/public exceptions above.
+**/*.png
+**/*.jpg
+**/*.jpeg
+**/*.webp
+!src/assets/**/*.png
+!src/assets/**/*.jpg
+!src/assets/**/*.jpeg
+!src/assets/**/*.webp
+!public/**/*.png
+!public/**/*.jpg
+!public/**/*.jpeg
+!public/**/*.webp

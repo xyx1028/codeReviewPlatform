@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # 在可访问公司镜像仓库的构建机上，把当前 Edge Functions 的远程依赖预热进 linux/amd64 镜像。
 # 使用：
+#   CRP_EDGE_RUNTIME_IMAGE=registry.example.com/team/supabase-edge-runtime:edge-runtime-v1.76.2-crp-r4 \
 #   CRP_SUPABASE_DOCKER_DIR=/绝对路径/supabase-source/docker \
 #     bash deploy/supabase-selfhost/scripts/build-edge-runtime-cache.sh edge-runtime-v1.76.2-crp-r4
 
@@ -41,7 +42,15 @@ cp -a "$repo_root/supabase/functions/." "$stage/"
 function_count="$(find "$stage" -mindepth 2 -maxdepth 2 -name index.ts -type f | wc -l | tr -d ' ')"
 (( function_count > 0 )) || { echo '没有可预热的 Edge Function。' >&2; exit 1; }
 
-image="kcr.kingdee.com/ai-2030/supabase:$tag"
+image="${CRP_EDGE_RUNTIME_IMAGE:-}"
+[[ -n "$image" ]] || {
+  echo '请设置 CRP_EDGE_RUNTIME_IMAGE 为包含本次标签的完整预热镜像地址。' >&2
+  exit 1
+}
+[[ "$image" == *":$tag" ]] || {
+  echo "CRP_EDGE_RUNTIME_IMAGE 必须以 :$tag 结尾，避免构建与部署标签不一致。" >&2
+  exit 1
+}
 echo "将预热 $function_count 个 Edge Functions，并推送：$image"
 docker buildx build \
   --platform linux/amd64 \
@@ -52,4 +61,4 @@ docker buildx build \
   -f "$repo_root/deploy/supabase-selfhost/Dockerfile.edge-runtime-cache" \
   "$repo_root"
 
-echo "已推送 $image。请把 docker-compose.crp.yml 的 functions.image 更新为该标签，再仅重建 functions 服务。"
+echo "已推送 $image。部署时保持 CRP_EDGE_RUNTIME_IMAGE 为该完整值，再仅重建 functions 服务。"

@@ -1,11 +1,11 @@
-# Company self-hosted Supabase Functions must start without access to jsr.io or
+# Self-hosted Supabase Functions must start without access to jsr.io or
 # esm.sh. This image warms Deno's module cache at build time, then keeps the
 # standard Edge Runtime entrypoint and command unchanged.
 #
 # The named build context `supabase_source` must be the `docker/` directory
 # from Supabase self-hosted/v0.8.2. Its official main dispatcher must match the
 # compose configuration shipped to the Linux server.
-ARG BASE_IMAGE=kcr.kingdee.com/ai-2030/supabase:edge-runtime-v1.76.2
+ARG BASE_IMAGE=supabase/edge-runtime:v1.76.2
 FROM ${BASE_IMAGE}
 
 COPY --from=supabase_source volumes/functions/main/index.ts /home/deno/functions/main/index.ts

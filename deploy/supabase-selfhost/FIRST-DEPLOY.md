@@ -18,7 +18,7 @@ bash deploy/supabase-selfhost/scripts/preflight.sh
 目录布局（公司 Linux 现行约定；V1.48 方案原文以 `/srv/crp` 为占位）：
 
 ```text
-/home/kduser/crp/
+/home/deployer/crp/
   app/                 # 本项目代码（release 分支）
   supabase/           # 官方发行版 + .env（含密钥）+ functions + volumes
   web/                 # 前端运行时配置 runtime-config.js
@@ -32,7 +32,7 @@ bash deploy/supabase-selfhost/scripts/preflight.sh
 锁定官方版本 `self-hosted/v0.8.2`，不要默认拉 `latest`；记录 `.supabase-version`：
 
 ```bash
-cd /home/kduser/crp
+cd /home/deployer/crp
 git clone --depth 1 --filter=blob:none --sparse --branch self-hosted/v0.8.2 \
   https://github.com/supabase/supabase.git supabase-source
 git -C supabase-source sparse-checkout set docker
@@ -80,6 +80,12 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:54341/
 
 `docker compose config` 的完整输出会展开秘密，不得外传。
 
+首次部署前执行 `cp repositories.config.example.json repositories.config.json`，编辑本地配置，再执行 `npm run repositories:apply`，
+让 Worker、前端和数据库使用同一份仓库白名单。脚本会生成新的迁移和对应 SQL 自检。
+
+发布脚本默认读取当前工作树的 `origin` 和 `release` 分支；其他 fork 或分支可用
+`CRP_RELEASE_EXPECTED_ORIGIN`、`CRP_RELEASE_BRANCH` 覆盖。
+
 ## 3. 数据库迁移与 Edge Functions 文件
 
 迁移用 `deploy/supabase-selfhost/scripts/apply-migrations.sh`（临时检出 GitLab `release` 的 `supabase/`，先 `--dry-run` 预览、`--apply` 执行；它会同步变更的 Function 目录、重启容器并测试两个必需函数）。若手动直连 pooler，注意两条实测结论：
@@ -97,16 +103,18 @@ export INTERNAL_DB_URL="postgresql://postgres.<POOLER_TENANT_ID>:${ENC}@127.0.0.
 
 ## 4. Edge Functions：离线缓存镜像
 
-公司 Linux 不需要在 Function 启动或首次调用时访问 `jsr.io`、`esm.sh`、npmjs——覆盖层已把 `functions` 服务固定到公司缓存镜像：
+受限网络中的 Linux 不需要在 Function 启动或首次调用时访问 `jsr.io`、`esm.sh`、npmjs。
+构建与 Compose 必须通过同一个 `CRP_EDGE_RUNTIME_IMAGE` 指定包含标签的预热镜像：
 
 ```text
-kcr.kingdee.com/ai-2030/supabase:edge-runtime-v1.76.2-crp-r3
+CRP_EDGE_RUNTIME_IMAGE=registry.example.com/your-team/supabase-edge-runtime:edge-runtime-v1.76.2-crp-r3
 ```
 
 首次在 Linux 使用此镜像：
 
 ```bash
-cd /home/kduser/crp/supabase
+export CRP_EDGE_RUNTIME_IMAGE=registry.example.com/your-team/supabase-edge-runtime:edge-runtime-v1.76.2-crp-r3
+cd /home/deployer/crp/supabase
 docker compose pull functions
 docker compose up -d --no-deps --force-recreate functions
 docker compose ps functions
@@ -124,17 +132,17 @@ docker compose ps functions
 
 ## 6. Web / Worker / MCP 容器
 
-CI 每个 release 只构建一个统一应用镜像；Linux 用同一镜像分别启动 Worker、Web 和 MCP。前端运行时配置文件（`/home/kduser/crp/web/runtime-config.js`，只读挂载进 Web 容器）只能写公开值：正式 Supabase HTTPS 地址与 `.env` 中的 `ANON_KEY`；绝不能放 service-role key、数据库密码、GitLab Token 或模型 API key。首次创建浏览器配置后用同一个 `CRP_APP_IMAGE` 部署：
+CI 每个 release 只构建一个统一应用镜像；Linux 用同一镜像分别启动 Worker、Web 和 MCP。前端运行时配置文件（`/home/deployer/crp/web/runtime-config.js`，只读挂载进 Web 容器）只能写公开值：正式 Supabase HTTPS 地址与 `.env` 中的 `ANON_KEY`；绝不能放 service-role key、数据库密码、GitLab Token 或模型 API key。首次创建浏览器配置后用同一个 `CRP_APP_IMAGE` 部署：
 
 ```bash
-mkdir -p /home/kduser/crp/web
+mkdir -p /home/deployer/crp/web
 cp deploy/supabase-selfhost/env/frontend.runtime-config.js.example \
-  /home/kduser/crp/web/runtime-config.js
-chmod 644 /home/kduser/crp/web/runtime-config.js
+  /home/deployer/crp/web/runtime-config.js
+chmod 644 /home/deployer/crp/web/runtime-config.js
 # 编辑该文件：填正式 Supabase HTTPS 地址与 .env 中的 ANON_KEY
 
-export CRP_APP_IMAGE='mirrors.kingdee.com/kingdee/lingee/patch/kwork-code-review@sha256:<digest>'
-export CRP_WEB_RUNTIME_CONFIG=/home/kduser/crp/web/runtime-config.js
+export CRP_APP_IMAGE='mirrors.example.com/example/code-review-platform@sha256:<digest>'
+export CRP_WEB_RUNTIME_CONFIG=/home/deployer/crp/web/runtime-config.js
 
 docker compose -p crp-selfhost-web -f deploy/supabase-selfhost/docker-compose.web.yml up -d
 WORKER_ENV_FILE=.docker/worker.selfhost.env \

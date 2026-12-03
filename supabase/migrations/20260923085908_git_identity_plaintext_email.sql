@@ -7,7 +7,7 @@
 -- 原设计只存 HMAC 指纹 + `x***@domain` 掩码，代价是每天都在付：
 --
 --   * 列表上看不出这一行到底是谁的邮箱 —— 同一个首字母 + 同一个域名的人会并排出现，
---     `j***@kingdee.com` 在实测数据里就同时是 jin_gu 与 junjie_xiang 两行；
+--     `j***@example.com` 在实测数据里就同时是 sample_one 与 sample_three 两行；
 --   * 管理员编辑弹窗无法回显，只想改个作者别名也得把整个邮箱重打一遍，打错还会多出一行；
 --   * 明文其实早就在库里了：`git_identity_email_candidate.email_plain` 存着反查出来的候选邮箱，
 --     并且已经通过 `get_my_git_email_discovery` 返回给本人。掩码只拦住了管理员自己。

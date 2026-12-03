@@ -2626,9 +2626,10 @@ function formatDuration(startedAt: string | null, finishedAt: string | null) {
  * 「待准备仓库」提示用的白名单。
  *
  * 它只驱动一句提示文案（哪些仓还没出现在快照里），真正的准入在 Worker 的
- * `REPOSITORIES` 与数据库的 `analysis_repository_catalog()`。但漏改这里会让提示少报一个仓，
- * 于是"卡在准备中"看起来像已经准备齐了 —— 所以它必须跟着白名单一起改。
+ * `REPOSITORIES` 与数据库的 `analysis_repository_catalog()`。修改仓库配置时使用
+ * `npm run repositories:apply` 统一更新生成区，不要只改这里的显示清单。
  */
+// <repository-catalog:generated:start>
 const REQUIRED_REPOSITORIES = [
   'kdmanage-backend',
   'kdmanage-frontend',
@@ -2636,6 +2637,7 @@ const REQUIRED_REPOSITORIES = [
   'tmanage-backend',
   'tmanage-frontend',
 ]
+// <repository-catalog:generated:end>
 
 /**
  * AI 自动分析卡片：主入口。
@@ -4527,7 +4529,7 @@ type DistributionItem = {
 }
 
 /**
- * 人员列可能是「张烨,肖洋,尹昱杰」这种多人串，列表筛选和看板分组都要按单人拆。
+ * 人员列可能是「成员甲,成员乙,成员丙」这种多人串，列表筛选和看板分组都要按单人拆。
  * 拆不出任何人时归到「未分配」，这样看板不会漏掉这批需求。
  * 需求人员 / 测试人员在历史批次里是 null，同样落到「未分配」。
  */

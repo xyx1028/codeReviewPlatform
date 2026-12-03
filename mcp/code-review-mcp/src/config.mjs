@@ -40,9 +40,8 @@ export const MAX_STORIES_PER_SUBMIT = 20
  * （1~5 次请求，与条数无关）。所以这里的限制不再是耗时，而是**人能不能看完那张卡片**
  * 和**一次花多少额度**。
  *
- * 50 条覆盖实测最大组的单个窗口（工具开发组 275 条需求分布在约 8 个窗口上，单窗口 30 条
- * 上下），卡片约 100 行仍可读。再大就该用平台页面的「原始需求导入」—— 那里是勾选式的，
- * 逐条可见。
+ * 50 条用于限制确认卡片的可读长度和单次模型预算。再大就该用平台页面的
+ * 「原始需求导入」—— 那里是勾选式的，逐条可见。
  */
 export const MAX_STORIES_PER_WINDOW = 50
 
@@ -51,16 +50,15 @@ export const PREFLIGHT_CONCURRENCY = 4
 
 /** 平台使用者所在时区。发布周期编码按它生成，必须与批次列表里的「创建时间」对得上。 */
 export const DEFAULT_TIME_ZONE = 'Asia/Shanghai'
-/** 公司 Linky 取数接口。与 Worker 的 LINKY_API_BASE_URL 配置模板保持一致。 */
-export const DEFAULT_LINKY_BASE_URL =
-  'https://linky.kingdee.com/quality-platform/api/linky'
+/** 可选集成默认关闭；只有显式配置地址才启用。 */
+export const DEFAULT_LINKY_BASE_URL = null
 /**
  * 健康探针默认用的项目组名。
  *
- * 必须是一个**真实存在**的组。探一个不存在的名字时上游会在本地短路返回空列表，
- * 探针于是永远报"健康"，它要防的那个误判（拿上游故障去否认一条真实需求）照样发生。
+ * 默认为空。启用 Linky 时必须用 CRP_LINKY_HEALTH_WORKSPACE 配置真实存在的组，
+ * 否则探针会明确报告配置缺失，而不是请求占位组。
  */
-export const DEFAULT_LINKY_HEALTH_WORKSPACE = '工具开发组'
+export const DEFAULT_LINKY_HEALTH_WORKSPACE = ''
 
 export class ConfigError extends Error {
   constructor(message) {
@@ -218,9 +216,8 @@ export function loadConfig(env = process.env) {
   /**
    * 提交前校验用的 Linky 取数地址。
    *
-   * 未设置时取公司默认地址（与 Worker 的 `LINKY_API_BASE_URL` 同一个），显式设成空字符串
-   * 才关闭校验。默认开启是刻意的：这项校验存在的全部意义就是拦住"参数写错了还照样建批次"，
-   * 而需要它的人恰好最不会去翻文档打开它。
+   * 未设置或设为空字符串时都关闭校验，不会回退到示例服务。
+   * 需要上游核对的部署必须显式配置实际地址和真实健康探针项目组。
    */
   const rawLinkyBase = env.CRP_LINKY_API_BASE_URL
   const linkyBaseUrl =

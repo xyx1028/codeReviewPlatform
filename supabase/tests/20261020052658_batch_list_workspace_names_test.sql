@@ -30,18 +30,18 @@ begin
 
   -- 1. 已冻结需求：项目组来自需求快照
   insert into public.review_story (batch_id, story_code, story_name, owners_text, linky_workspace_name)
-  values (v_frozen, 'US-V162-1', '需求一', '张三', '工具开发组'),
-         (v_frozen, 'US-V162-2', '需求二', '张三', '工具开发组');
+  values (v_frozen, 'US-V162-1', '需求一', '张三', 'example-workspace'),
+         (v_frozen, 'US-V162-2', '需求二', '张三', 'example-workspace');
 
   -- 2. 跨两个项目组：要能各自列出，并且有序
   insert into public.review_story (batch_id, story_code, story_name, owners_text, linky_workspace_name)
-  values (v_multi, 'US-V162-3', '需求三', '张三', '前端开发组'),
-         (v_multi, 'US-V162-4', '需求四', '张三', '工具开发组');
+  values (v_multi, 'US-V162-3', '需求三', '张三', 'frontend-example'),
+         (v_multi, 'US-V162-4', '需求四', '张三', 'example-workspace');
 
   -- 3. 只有导入单、没有需求（导入排队中或导入失败）
   insert into public.linky_batch_import_request
     (batch_id, workspace_name, story_codes, stories_total, requested_by)
-  values (v_pending, '灵基Foundation', array['US-V162-9'], 1, v_admin);
+  values (v_pending, 'example-project', array['US-V162-9'], 1, v_admin);
 
   -- 4. Excel 时代的历史批次：有需求但没有项目组
   insert into public.review_story (batch_id, story_code, story_name, owners_text, linky_workspace_name)
@@ -52,17 +52,17 @@ begin
 
   select workspace_names into v_names
   from public.list_review_batches_with_creator() where id = v_frozen;
-  perform pg_temp.assert(v_names = array['工具开发组'],
+  perform pg_temp.assert(v_names = array['example-workspace'],
     format('已冻结批次应只列出一个项目组，实际 %s', v_names));
 
   select workspace_names into v_names
   from public.list_review_batches_with_creator() where id = v_multi;
-  perform pg_temp.assert(v_names = array['前端开发组','工具开发组'],
+  perform pg_temp.assert(v_names = array['example-workspace','frontend-example'],
     format('跨组批次应按名称有序列出两个，实际 %s', v_names));
 
   select workspace_names into v_names
   from public.list_review_batches_with_creator() where id = v_pending;
-  perform pg_temp.assert(v_names = array['灵基Foundation'],
+  perform pg_temp.assert(v_names = array['example-project'],
     format('空批次应退到导入单的项目组，实际 %s', v_names));
 
   select workspace_names into v_names

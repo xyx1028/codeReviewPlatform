@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
-"""Company-Linux release entry point for the DevOps Python node.
+"""Linux release entry point for the DevOps Python node.
 
 The default action is deliberately read-only: resolve the configured target and
 open a TCP connection to its SSH port.  It neither authenticates nor changes
 the Linux server.  This gives the pipeline a safe, factual answer to the first
 deployment question: can this runner reach the target machine at all?
 
-The first target is the agreed Linux address ``172.18.54.40:22``.  A future
-CI variable can override it, but this DevOps node does not expose a variable
-input, so the initial connectivity probe does not depend on pipeline UI
-configuration.  Later actions are intentionally not implemented until this
-check and the company's SSH / JumpServer mechanism have both been verified.
+The default target uses the reserved documentation address ``192.0.2.10:22``.
+Set ``CRP_DEPLOY_HOST`` to the actual deployment host when running the probe.
+Later actions are intentionally not implemented until connectivity and the
+SSH / JumpServer mechanism have both been verified.
 """
 
 from __future__ import annotations
@@ -41,7 +40,7 @@ class Target:
     timeout_seconds: float
 
 
-DEFAULT_TARGET_HOST = "172.18.54.40"
+DEFAULT_TARGET_HOST = "192.0.2.10"
 DEFAULT_TARGET_PORT = "22"
 
 

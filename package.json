@@ -23,6 +23,7 @@
     "harness:manifest:check": "node scripts/v4-harness-manifest.mjs check",
     "version:check": "node scripts/check-product-version-sync.mjs",
     "harness:manifest:new-migration": "node scripts/v4-harness-manifest.mjs generate-migration",
+    "repositories:apply": "node scripts/configure-repositories.mjs",
     "test:worker": "npm run harness:manifest:check && vitest run worker",
     "test:web": "vitest run -c vitest.web.config.ts",
     "test": "npm run harness:manifest:check && vitest run",

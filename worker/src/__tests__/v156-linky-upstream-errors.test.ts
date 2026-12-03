@@ -1,11 +1,11 @@
 /**
  * V1.56：Linky 上游错误响应的解析。
  *
- * 全部对着 2026-10-19 对 `feature.kingdee.com:2055` 的实测响应写：
+ * 全部对着 2026-10-19 对 `feature.example.com:2055` 的实测响应写：
  *
  *   · `/stories?workspace_name=工具组`        → 200 {"items":[],"total":0}
- *   · `/stories?workspace_name=工具开发组`    → 400 {"detail":"Linky 返回错误（401）：invalid token"}
- *   · `/stories/US-2026-017341`               → 404 {"detail":"未找到用户故事: US-2026-017341"}
+ *   · `/stories?workspace_name=example-workspace`    → 400 {"detail":"Linky 返回错误（401）：invalid token"}
+ *   · `/stories/US-2099-017341`               → 404 {"detail":"未找到用户故事: US-2099-017341"}
  *
  * 这三种响应此前在平台上长得一模一样（「LINKY_NETWORK_ERROR」或「Linky 返回 HTTP 400」），
  * 而它们的处置完全不同：改项目组名 / 找质量执行平台换 token / 改需求编号。
@@ -19,8 +19,8 @@ describe('extractUpstreamDetail', () => {
       extractUpstreamDetail(Buffer.from('{"detail":"Linky 返回错误（401）：invalid token"}')),
     ).toBe('Linky 返回错误（401）：invalid token')
     expect(
-      extractUpstreamDetail(Buffer.from('{"detail":"未找到用户故事: US-2026-017341"}')),
-    ).toBe('未找到用户故事: US-2026-017341')
+      extractUpstreamDetail(Buffer.from('{"detail":"未找到用户故事: US-2099-017341"}')),
+    ).toBe('未找到用户故事: US-2099-017341')
   })
 
   it('响应体不是 JSON 时截一段原文，而不是丢掉', () => {
@@ -55,7 +55,7 @@ describe('isUpstreamAuthFailure', () => {
   })
 
   it('404 与 5xx 都不算凭据问题', () => {
-    expect(isUpstreamAuthFailure(404, '未找到用户故事: US-2026-017341')).toBe(false)
+    expect(isUpstreamAuthFailure(404, '未找到用户故事: US-2099-017341')).toBe(false)
     expect(isUpstreamAuthFailure(500, 'boom')).toBe(false)
     expect(isUpstreamAuthFailure(502, null)).toBe(false)
   })

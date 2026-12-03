@@ -6,11 +6,11 @@ describe('redactString', () => {
     expect(redactString('Authorization: Bearer sk-abcdef123456')).not.toContain('sk-abcdef123456')
   })
   it('masks credentials embedded in git URLs', () => {
-    const out = redactString('cloning https://user:supersecrettoken@git.kingdee.com/x.git')
+    const out = redactString('cloning https://user:supersecrettoken@git.example.com/x.git')
     expect(out).not.toContain('supersecrettoken')
     // URL stripping drops userinfo entirely, keeping only origin+path.
     expect(out).not.toContain('user:')
-    expect(out).toContain('https://git.kingdee.com/x.git')
+    expect(out).toContain('https://git.example.com/x.git')
   })
   it('masks sk- style api keys and jwts', () => {
     expect(redactString('key sk-0123456789abcdef')).not.toContain('sk-0123456789abcdef')
@@ -47,7 +47,7 @@ describe('redactString', () => {
   })
 
   it('strips userinfo and query together from a credentialed URL', () => {
-    const out = redactString('clone https://deploy:tok987@git.kingdee.com/x.git?private_token=zzz')
+    const out = redactString('clone https://deploy:tok987@git.example.com/x.git?private_token=zzz')
     expect(out).not.toContain('tok987')
     expect(out).not.toContain('private_token=zzz')
   })
@@ -134,7 +134,7 @@ describe('redact object', () => {
 
 describe('redactError', () => {
   it('redacts secrets inside error messages', () => {
-    const err = new Error('failed https://u:tok123@git.kingdee.com/x.git Bearer sk-xyz987654')
+    const err = new Error('failed https://u:tok123@git.example.com/x.git Bearer sk-xyz987654')
     const msg = redactError(err)
     expect(msg).not.toContain('tok123')
     expect(msg).not.toContain('sk-xyz987654')

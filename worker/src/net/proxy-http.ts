@@ -6,9 +6,8 @@
  * `model-connectivity/probe.ts` 里已经写过一次，V1.20 把原语抽到这里共用，
  * 免得第三份拷贝继续漂移。
  *
- * 适用对象：公司内网只能经 Mac 宿主机代理访问的只读 HTTP 服务。
- * 实测过的典型场景是 Linky 取数接口（`feature.kingdee.com:2055` 解析到
- * `172.18.x.x`，容器没有那条 VPN 路由，只能经 `host.docker.internal` 的代理出去）。
+ * 适用对象：只能经宿主机代理访问的只读 HTTP 服务。
+ * 典型场景是容器缺少目标服务的网络路由，需要经 `host.docker.internal` 的代理访问。
  *
  * 安全约束：
  *   - 代理凭据只进 `Proxy-Authorization` 头，不进日志、不进错误信息；

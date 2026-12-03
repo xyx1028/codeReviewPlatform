@@ -44,12 +44,12 @@ describe('V1.64 忘记密码自助重置', () => {
 
   describe('发起重置', () => {
     it('把回调地址固定到本站的 /reset-password', async () => {
-      vi.stubGlobal('window', { location: { origin: 'http://crp-review.kingdee.com' } })
+      vi.stubGlobal('window', { location: { origin: 'http://crp-review.example.com' } })
       resetPasswordForEmailMock.mockResolvedValue({ data: {}, error: null })
 
       await expect(requestPasswordReset('dev@example.com')).resolves.toBeUndefined()
       expect(resetPasswordForEmailMock).toHaveBeenCalledWith('dev@example.com', {
-        redirectTo: 'http://crp-review.kingdee.com/reset-password',
+        redirectTo: 'http://crp-review.example.com/reset-password',
       })
     })
 

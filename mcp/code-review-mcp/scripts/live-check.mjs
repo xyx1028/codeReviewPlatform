@@ -11,15 +11,15 @@
  *
  *   # 只跑"提交前核对"这一步，看那张确认卡片；不会创建评审
  *   node scripts/live-check.mjs --url ... --token ... --submit \
- *     --story US-2026-017341 --branch feature_dev --window 7
+ *     --story US-2099-017341 --branch feature_dev --window 7
  *
  *   # 多条需求一次提交（逗号分隔，或重复 --story）：它们会进同一个批次
  *   node scripts/live-check.mjs --url ... --token ... --submit \
- *     --story US-2026-042423,US-2026-042424
+ *     --story US-2099-042423,US-2099-042424
  *
  *   # 看过卡片、确认无误之后，再加 --confirm 才真的提交
  *   node scripts/live-check.mjs --url ... --token ... --submit --confirm \
- *     --story US-2026-017341 --branch feature_dev --window 7
+ *     --story US-2099-017341 --branch feature_dev --window 7
  *
  * --workspace 是可选的：项目组由平台按需求编号反查。
  * --branch / --window 也可以不给：服务端有默认值（release + 14 天）。

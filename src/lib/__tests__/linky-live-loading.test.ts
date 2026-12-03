@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fetchLinkyAttachments, fetchLinkyStories, fetchLinkyStoryDetail } from '../linky-live'
 
+vi.mock('../runtime-config', () => ({
+  runtimeConfig: { linkyApiBaseUrl: 'https://linky.test/api/linky' },
+}))
+
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
@@ -21,12 +25,12 @@ describe('Linky loading boundaries', () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ field_values: { gf_description: '正文' } })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ items: [{ id: 'att/1', filename: 'prd.docx' }] })))
     vi.stubGlobal('fetch', fetchMock)
-    const detail = await fetchLinkyStoryDetail('US-2026-045227', undefined, 'issue-uuid')
-    const attachments = await fetchLinkyAttachments('US-2026-045227', undefined, 'issue-uuid')
+    const detail = await fetchLinkyStoryDetail('US-2099-045227', undefined, 'issue-uuid')
+    const attachments = await fetchLinkyAttachments('US-2099-045227', undefined, 'issue-uuid')
     expect(new URL(String(fetchMock.mock.calls[0]?.[0])).pathname).toMatch(/\/stories\/issue-uuid$/)
     expect(new URL(String(fetchMock.mock.calls[1]?.[0])).pathname).toMatch(/\/stories\/issue-uuid\/attachments$/)
     expect(attachments[0]?.downloadUrl).toMatch(/\/stories\/issue-uuid\/attachments\/att%2F1\/download$/)
-    expect(detail).toMatchObject({ storyCode: 'US-2026-045227', requirementDetail: '正文' })
+    expect(detail).toMatchObject({ storyCode: 'US-2099-045227', requirementDetail: '正文' })
   })
 
   it('详情超过 15 秒仍能成功读取正文；无 UUID 的调用继续支持编号', async () => {
@@ -74,7 +78,7 @@ describe('Linky loading boundaries', () => {
   })
 
   it('按组取数一次读满 200 条，让发布窗口等本地筛选拿到全组口径', async () => {
-    const story = (code: string) => ({ id: code, code, workspace_id: 'group', workspace_name: '工具开发组' })
+    const story = (code: string) => ({ id: code, code, workspace_id: 'group', workspace_name: 'example-workspace' })
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({
         items: Array.from({ length: 200 }, (_, index) => story(`US-${index + 1}`)),
@@ -87,7 +91,7 @@ describe('Linky loading boundaries', () => {
         scopes: 1,
       })))
     vi.stubGlobal('fetch', fetchMock)
-    const result = await fetchLinkyStories({ workspaceName: '工具开发组' })
+    const result = await fetchLinkyStories({ workspaceName: 'example-workspace' })
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(new URL(String(fetchMock.mock.calls[0]?.[0])).searchParams.get('page_size')).toBe('200')
     expect(result.stories).toHaveLength(275)
@@ -97,12 +101,12 @@ describe('Linky loading boundaries', () => {
   it('上游 total 虚高时按 maxPages 停下，并如实回报未取全', async () => {
     // 每次调用都要新建 Response：同一个实例的 body 只能读一次。
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({
-      items: [{ id: 'issue-1', code: 'US-1', workspace_id: 'group', workspace_name: '工具开发组' }],
+      items: [{ id: 'issue-1', code: 'US-1', workspace_id: 'group', workspace_name: 'example-workspace' }],
       total: 9402,
       scopes: 1,
     })))
     vi.stubGlobal('fetch', fetchMock)
-    const result = await fetchLinkyStories({ workspaceName: '工具开发组', maxPages: 3 })
+    const result = await fetchLinkyStories({ workspaceName: 'example-workspace', maxPages: 3 })
     expect(fetchMock).toHaveBeenCalledTimes(3)
     expect(result.stories).toHaveLength(3)
     // 已加载条数 < total 就是界面上那条「没取全」告警的判据，不能被抹平成相等。
@@ -144,17 +148,17 @@ describe('Linky loading boundaries', () => {
   })
 
   it('指定项目组的所有分页均携带同一名称，不请求跨组列表', async () => {
-    const story = (code: string) => ({ id: code, code, workspace_id: 'group', workspace_name: '工具开发组' })
+    const story = (code: string) => ({ id: code, code, workspace_id: 'group', workspace_name: 'example-workspace' })
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ items: [story('US-1')], total: 2, scopes: 1 })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ items: [story('US-2')], total: 2, scopes: 1 })))
     vi.stubGlobal('fetch', fetchMock)
-    const result = await fetchLinkyStories({ workspaceName: '工具开发组' })
+    const result = await fetchLinkyStories({ workspaceName: 'example-workspace' })
     expect(result.stories.map((entry) => entry.storyCode)).toEqual(['US-1', 'US-2'])
     expect(fetchMock).toHaveBeenCalledTimes(2)
     for (const [index, [url]] of fetchMock.mock.calls.entries()) {
       const parsed = new URL(String(url))
-      expect(parsed.searchParams.get('workspace_name')).toBe('工具开发组')
+      expect(parsed.searchParams.get('workspace_name')).toBe('example-workspace')
       expect(parsed.searchParams.get('page')).toBe(String(index + 1))
     }
   })

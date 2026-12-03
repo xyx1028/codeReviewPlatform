@@ -110,8 +110,8 @@ begin
     project_name, iteration_name, release_window, source_status,
     source_system, requirement_detail, subject_name
   ) values (
-    v_batch, 'US-2026-012147', 'mcphub 增加 oauth 无 secret 鉴权', '王鹏程、史陈龙',
-    '何翘楚', null, '工具开发组', '202610-1（0928-1016）', 'R20261016', '需求编写完成',
+    v_batch, 'US-2099-012147', 'mcphub 增加 oauth 无 secret 鉴权', '开发成员甲、开发成员乙',
+    '测试成员', null, 'example-workspace', '示例发布窗口', 'R20991016', '需求编写完成',
     'LINKY', 'mcphub 需要支持标准 OAuth 授权码 + PKCE 模式。', '【MCP】能力增强与体验优化'
   ) returning id into v_story;
 
@@ -128,7 +128,7 @@ begin
   perform pg_temp.assert(
     v_context ->> 'detailed_description' like 'mcphub 需要支持标准 OAuth%'
     and v_context ->> 'related_features' = '【MCP】能力增强与体验优化'
-    and v_context ->> 'iteration' = '202610-1（0928-1016）'
+    and v_context ->> 'iteration' = '示例发布窗口'
     and v_context ->> 'source_status' = '需求编写完成'
     and jsonb_array_length(v_context -> 'attachments') = 1
     and v_context -> 'attachments' -> 0 ->> 'filename' = 'prd.html'

@@ -1,14 +1,13 @@
 /**
  * 只读查询工具（V1.60）。
  *
- * 这几个工具存在的理由是一次真实事故：调用方的模型**看不到平台页面上的下拉框**，
- * 不知道有哪些项目组、代码基线只有三个值、时间窗口只能取 7/14/21/28，于是只能猜 ——
- * 使用者说「工具组」（真名「工具开发组」），批次建好了、回执说"已受理"，几十秒后全失败。
+ * 这些工具防止调用方模型在**看不到平台页面下拉框**时猜项目组、分支或时间窗口。
+ * example-workspace 等名称均为虚构示例，不代表可从公开服务复现某次历史操作。
  *
- * 实测依据（2026-10-20，新域名 linky.kingdee.com）：
- *   · 按组列需求 page_size=200 → 1.05 秒，工具开发组共 275 条
+ * 脱敏后的历史响应样例（示例服务并不公开可访问）：
+ *   · 按组列需求 page_size=200 → 1.05 秒，example-workspace共 275 条
  *   · 跨组列表 → 15.06 秒（所以查询工具一律要求指定项目组）
- *   · assignee_name 过滤有效：张烨 35 条、武晨曦 19 条，约 0.4 秒
+ *   · assignee_name 过滤有效：需求成员甲 35 条、需求成员乙 19 条，约 0.4 秒
  *   · 列表端点是唯一给出可读迭代/发布窗口/关联特性的地方（详情端点这几项是 null）
  */
 
@@ -41,26 +40,26 @@ const CONFIG = {
 const LIST_ITEMS = [
   {
     id: '3707fd6f-3264-45cb-9299-a43d24e9a292',
-    code: 'US-2026-017341',
+    code: 'US-2099-017341',
     title: '【server】【技能】技能加载优化',
     status: '需求编写完成',
-    assignee: '张烨',
-    iteration: '202610-1（0928-1016）',
-    release_window: 'R20261030',
-    subject: '技能、智能体、工具功能优化 (FT-2026-001466)',
+    assignee: '需求成员甲',
+    iteration: '示例发布窗口',
+    release_window: 'R20991030',
+    subject: '技能、智能体、工具功能优化 (FT-2099-001466)',
     workspace_id: '3bb2fffc-1b01-49a5-8e01-f1890d687894',
-    workspace_name: '工具开发组',
+    workspace_name: 'example-workspace',
   },
   {
     id: '0c867ada-08d2-4f08-9db7-b1c6f337da38',
-    code: 'US-2026-042424',
+    code: 'US-2099-042424',
     title: '【内置连接器】给前端增加 nacos 标识',
     status: '计划',
-    assignee: '武晨曦',
-    iteration: '202610-1（0928-1016）',
-    release_window: 'R20261018',
+    assignee: '需求成员乙',
+    iteration: '示例发布窗口',
+    release_window: 'R20991018',
     subject: null,
-    workspace_name: '工具开发组',
+    workspace_name: 'example-workspace',
   },
 ]
 
@@ -74,7 +73,7 @@ function linkyStub({ items = LIST_ITEMS, total = items.length, complete = true, 
       return { items, total, pages: 1, complete }
     },
     async getStory() {
-      return { code: 'US-2026-017341', workspace_name: '工具开发组', field_values: {} }
+      return { code: 'US-2099-017341', workspace_name: 'example-workspace', field_values: {} }
     },
     async probeHealth() {
       return { healthy: true, error: null }
@@ -109,17 +108,24 @@ function registry({ linky = linkyStub() } = {}) {
 
 // ---------------------------------------------------------------- 项目组清单
 
-test('项目组模糊匹配：「工具组」要把真名「工具开发组」排在最前', () => {
-  const hits = filterWorkspaces('工具组')
-  assert.equal(hits[0], '工具开发组', '这正是那次事故需要的能力')
-  assert.ok(hits.length < LINKY_WORKSPACE_PRESETS.length, '应该是筛选而不是全量返回')
+const EXAMPLE_PRESETS = Object.freeze([
+  '示例工具研发组',
+  '示例前端组',
+  'example-quality-platform',
+  'example-project',
+])
+
+test('项目组模糊匹配能把非连续简称的候选排在最前', () => {
+  const hits = filterWorkspaces('工具组', EXAMPLE_PRESETS)
+  assert.equal(hits[0], '示例工具研发组')
+  assert.ok(hits.length < EXAMPLE_PRESETS.length, '应该是筛选而不是全量返回')
 })
 
 test('项目组模糊匹配支持子串与英文', () => {
-  assert.deepEqual(filterWorkspaces('工具'), ['工具开发组'])
-  assert.deepEqual(filterWorkspaces('前端'), ['前端开发组'])
-  assert.deepEqual(filterWorkspaces('quality'), ['灵基质量执行平台quality-platform'])
-  assert.deepEqual(filterWorkspaces('QUALITY'), ['灵基质量执行平台quality-platform'], '不区分大小写')
+  assert.deepEqual(filterWorkspaces('工具', EXAMPLE_PRESETS), ['示例工具研发组'])
+  assert.deepEqual(filterWorkspaces('前端', EXAMPLE_PRESETS), ['示例前端组'])
+  assert.deepEqual(filterWorkspaces('quality', EXAMPLE_PRESETS), ['example-quality-platform'])
+  assert.deepEqual(filterWorkspaces('QUALITY', EXAMPLE_PRESETS), ['example-quality-platform'], '不区分大小写')
 })
 
 test('关键字为空时返回全部；完全不相关时返回空', () => {
@@ -137,21 +143,21 @@ test('清单是冻结的，调用方拿不到可变引用', () => {
   assert.equal(LINKY_WORKSPACE_PRESETS.includes('伪造组'), false)
 })
 
-test('list_workspaces 只读：不碰平台、不碰上游', async () => {
+test('list_workspaces 只读：默认空清单也不碰平台或上游', async () => {
   const { reg, linky, platformCalls } = registry()
   const result = await reg.call(LIST_WORKSPACES_TOOL, { keyword: '工具组' }, { caller: 'alice' })
   assert.equal(result.isError, false)
-  assert.match(result.content[0].text, /工具开发组/)
-  assert.match(result.content[0].text, /精确匹配/)
+  assert.match(result.content[0].text, /没有项目组匹配/)
+  assert.match(result.content[0].text, /共 0 个/)
+  assert.match(result.content[0].text, /完整名称/)
   assert.equal(platformCalls.length, 0)
   assert.equal(linky.calls.length, 0, '项目组清单是本地的，不需要请求上游')
 })
 
-test('list_workspaces 没命中时回全量清单，并说明清单外也能用', async () => {
+test('list_workspaces 空清单也允许使用手工输入的完整名称', async () => {
   const { reg } = registry()
-  const result = await reg.call(LIST_WORKSPACES_TOOL, { keyword: 'zzzzzz' })
-  assert.match(result.content[0].text, /没有项目组匹配/)
-  assert.match(result.content[0].text, /灵基Foundation/, '要把全量清单给出来')
+  const result = await reg.call(LIST_WORKSPACES_TOOL, {})
+  assert.match(result.content[0].text, /共 0 个/)
   assert.match(result.content[0].text, /即使不在上面这份清单里也可以直接使用/)
 })
 
@@ -166,15 +172,15 @@ test('search_requirements 必须指定项目组（跨组查询实测 15 秒）',
 
 test('search_requirements 返回编号、标题与列表端点独有的迭代/发布窗口', async () => {
   const { reg, linky } = registry()
-  const result = await reg.call(SEARCH_REQUIREMENTS_TOOL, { workspace_name: '工具开发组' })
+  const result = await reg.call(SEARCH_REQUIREMENTS_TOOL, { workspace_name: 'example-workspace' })
   const text = result.content[0].text
-  assert.match(text, /US-2026-017341/)
+  assert.match(text, /US-2099-017341/)
   assert.match(text, /【server】【技能】技能加载优化/)
-  assert.match(text, /迭代 202610-1（0928-1016）/)
-  assert.match(text, /发布窗口 R20261030/)
+  assert.match(text, /迭代 示例发布窗口/)
+  assert.match(text, /发布窗口 R20991030/)
   assert.match(text, /关联特性 技能、智能体、工具功能优化/)
   assert.match(text, /start_requirement_review/, '要告诉模型下一步做什么')
-  assert.equal(linky.calls[0].workspaceName, '工具开发组')
+  assert.equal(linky.calls[0].workspaceName, 'example-workspace')
 })
 
 test('search_requirements 的关键字按编号或标题子串过滤', () => {
@@ -188,19 +194,19 @@ test('search_requirements 的关键字按编号或标题子串过滤', () => {
 
 test('search_requirements 截断时如实说还有多少条', async () => {
   const many = Array.from({ length: 40 }, (_item, index) => ({
-    code: `US-2026-00${String(index).padStart(4, '0')}`,
+    code: `US-2099-00${String(index).padStart(4, '0')}`,
     title: `需求 ${index}`,
     status: '计划',
   }))
   const { reg } = registry({ linky: linkyStub({ items: many, total: 40 }) })
-  const result = await reg.call(SEARCH_REQUIREMENTS_TOOL, { workspace_name: '工具开发组', limit: 5 })
+  const result = await reg.call(SEARCH_REQUIREMENTS_TOOL, { workspace_name: 'example-workspace', limit: 5 })
   assert.match(result.content[0].text, /共 40 条需求，下面列出前 5 条/)
   assert.match(result.content[0].text, /还有 35 条未显示/)
 })
 
 test('没翻完全部分页时必须声明"没找到不等于不存在"', async () => {
   const { reg } = registry({ linky: linkyStub({ items: LIST_ITEMS, total: 999, complete: false }) })
-  const result = await reg.call(SEARCH_REQUIREMENTS_TOOL, { workspace_name: '工具开发组' })
+  const result = await reg.call(SEARCH_REQUIREMENTS_TOOL, { workspace_name: 'example-workspace' })
   assert.match(result.content[0].text, /没有翻完全部分页/)
   assert.match(result.content[0].text, /不等于"不存在"/)
 })
@@ -217,7 +223,7 @@ test('上游凭据失效时说清"不是你的网络问题、该找谁"', async 
     code: 'LINKY_UPSTREAM_AUTH_FAILED',
   })
   const { reg } = registry({ linky: linkyStub({ error }) })
-  const result = await reg.call(SEARCH_REQUIREMENTS_TOOL, { workspace_name: '工具开发组' })
+  const result = await reg.call(SEARCH_REQUIREMENTS_TOOL, { workspace_name: 'example-workspace' })
   assert.equal(result.isError, true)
   assert.match(result.content[0].text, /不是你的网络问题/)
   assert.match(result.content[0].text, /配置 › Linky 工作区/)
@@ -226,7 +232,7 @@ test('上游凭据失效时说清"不是你的网络问题、该找谁"', async 
 test('limit 超出 schema 范围时被门禁拦住（不是悄悄截断）', async () => {
   const { reg } = registry()
   const result = await reg.call(SEARCH_REQUIREMENTS_TOOL, {
-    workspace_name: '工具开发组',
+    workspace_name: 'example-workspace',
     limit: 500,
   })
   assert.equal(result.isError, true)
@@ -237,24 +243,24 @@ test('limit 超出 schema 范围时被门禁拦住（不是悄悄截断）', asy
 
 test('发布窗口精确匹配，忽略首尾空白与大小写；不做子串匹配', () => {
   const rows = LIST_ITEMS.map(toRequirementRow)
-  assert.equal(filterByReleaseWindow(rows, 'R20261030').length, 1)
-  assert.equal(filterByReleaseWindow(rows, ' r20261030 ').length, 1, '空白与大小写不该影响')
+  assert.equal(filterByReleaseWindow(rows, 'R20991030').length, 1)
+  assert.equal(filterByReleaseWindow(rows, ' r20991030 ').length, 1, '空白与大小写不该影响')
   assert.equal(filterByReleaseWindow(rows, '').length, 2, '空值等于不筛')
-  // 子串会让 R2026 命中整年的窗口，而多出来的需求会被原样提交去评审。
-  assert.equal(filterByReleaseWindow(rows, 'R2026').length, 0)
-  assert.equal(filterByReleaseWindow(rows, 'R20260101').length, 0)
+  // 子串会让 R2099 命中整年的窗口，而多出来的需求会被原样提交去评审。
+  assert.equal(filterByReleaseWindow(rows, 'R2099').length, 0)
+  assert.equal(filterByReleaseWindow(rows, 'R20990101').length, 0)
 })
 
 test('窗口分布：倒序、带条数，没填窗口的单独计数不并进任何窗口', () => {
   const rows = [
     ...LIST_ITEMS.map(toRequirementRow),
-    toRequirementRow({ code: 'US-3', title: '三', release_window: 'R20261030' }),
+    toRequirementRow({ code: 'US-3', title: '三', release_window: 'R20991030' }),
     toRequirementRow({ code: 'US-4', title: '四', release_window: null }),
   ]
   const facet = releaseWindowFacet(rows)
   assert.deepEqual(facet.windows, [
-    { window: 'R20261030', count: 2 },
-    { window: 'R20261018', count: 1 },
+    { window: 'R20991030', count: 2 },
+    { window: 'R20991018', count: 1 },
   ])
   assert.equal(facet.missing, 1)
 })
@@ -262,15 +268,15 @@ test('窗口分布：倒序、带条数，没填窗口的单独计数不并进�
 test('按发布窗口查：只回该窗口的需求，表头写明筛选条件', async () => {
   const { reg } = registry()
   const result = await reg.call(SEARCH_REQUIREMENTS_TOOL, {
-    workspace_name: '工具开发组',
-    release_window: 'R20261030',
+    workspace_name: 'example-workspace',
+    release_window: 'R20991030',
   })
   const text = result.content[0].text
   assert.equal(result.isError, false)
-  assert.match(text, /发布窗口「R20261030」/)
+  assert.match(text, /发布窗口「R20991030」/)
   assert.match(text, /共 1 条需求/)
-  assert.match(text, /US-2026-017341/)
-  assert.ok(!text.includes('US-2026-042424'), '别的窗口的需求不该出现')
+  assert.match(text, /US-2099-017341/)
+  assert.ok(!text.includes('US-2099-042424'), '别的窗口的需求不该出现')
   // 命中时不再重复列窗口分布（噪音）。
   assert.ok(!text.includes('实际有这些发布窗口'))
   assert.match(text, /story_codes/, '要告诉模型可以把多条一次提交')
@@ -279,8 +285,8 @@ test('按发布窗口查：只回该窗口的需求，表头写明筛选条件',
 test('按窗口查时翻页上限提到 5 页：本地筛必须覆盖整组', async () => {
   const { reg, linky } = registry()
   await reg.call(SEARCH_REQUIREMENTS_TOOL, {
-    workspace_name: '工具开发组',
-    release_window: 'R20261030',
+    workspace_name: 'example-workspace',
+    release_window: 'R20991030',
   })
   assert.equal(linky.calls[0].maxPages, SEARCH_MAX_PAGES)
   assert.equal(SEARCH_MAX_PAGES, 5)
@@ -289,20 +295,20 @@ test('按窗口查时翻页上限提到 5 页：本地筛必须覆盖整组', as
 test('窗口写错时不说"没有需求"，而是列出这个组真实有哪些窗口', async () => {
   const { reg } = registry()
   const result = await reg.call(SEARCH_REQUIREMENTS_TOOL, {
-    workspace_name: '工具开发组',
-    release_window: 'R20261106',
+    workspace_name: 'example-workspace',
+    release_window: 'R20991106',
   })
   const text = result.content[0].text
-  assert.match(text, /没有发布窗口为「R20261106」的需求/)
+  assert.match(text, /没有发布窗口为「R20991106」的需求/)
   assert.match(text, /实际有这些发布窗口/)
-  assert.match(text, /R20261030（1 条）/)
-  assert.match(text, /R20261018（1 条）/)
+  assert.match(text, /R20991030（1 条）/)
+  assert.match(text, /R20991018（1 条）/)
   assert.match(text, /原样取值重查/)
 })
 
 test('不指定窗口时顺手给出窗口分布，并说明可以带参数再查', async () => {
   const { reg } = registry()
-  const result = await reg.call(SEARCH_REQUIREMENTS_TOOL, { workspace_name: '工具开发组' })
+  const result = await reg.call(SEARCH_REQUIREMENTS_TOOL, { workspace_name: 'example-workspace' })
   const text = result.content[0].text
   assert.match(text, /实际有这些发布窗口/)
   assert.match(text, /可以带 release_window 再查一次/)
@@ -311,14 +317,14 @@ test('不指定窗口时顺手给出窗口分布，并说明可以带参数再�
 test('窗口可以和负责人、关键字叠加（且的关系）', async () => {
   const { reg } = registry()
   const hit = await reg.call(SEARCH_REQUIREMENTS_TOOL, {
-    workspace_name: '工具开发组',
-    release_window: 'R20261030',
+    workspace_name: 'example-workspace',
+    release_window: 'R20991030',
     keyword: '技能',
   })
   assert.match(hit.content[0].text, /共 1 条需求/)
   const miss = await reg.call(SEARCH_REQUIREMENTS_TOOL, {
-    workspace_name: '工具开发组',
-    release_window: 'R20261030',
+    workspace_name: 'example-workspace',
+    release_window: 'R20991030',
     keyword: 'nacos',
   })
   assert.match(miss.content[0].text, /共 0 条需求/)
@@ -327,27 +333,27 @@ test('窗口可以和负责人、关键字叠加（且的关系）', async () =>
 
 test('按窗口查时 limit 默认 100：不给一份被截断的窗口清单', async () => {
   const many = Array.from({ length: 60 }, (_item, index) => ({
-    code: `US-2026-00${String(index).padStart(4, '0')}`,
+    code: `US-2099-00${String(index).padStart(4, '0')}`,
     title: `需求 ${index}`,
     status: '计划',
-    release_window: 'R20261106',
+    release_window: 'R20991106',
   }))
   const { reg } = registry({ linky: linkyStub({ items: many, total: 60 }) })
   const windowed = await reg.call(SEARCH_REQUIREMENTS_TOOL, {
-    workspace_name: '工具开发组',
-    release_window: 'R20261106',
+    workspace_name: 'example-workspace',
+    release_window: 'R20991106',
   })
   assert.ok(!windowed.content[0].text.includes('未显示'), '60 条应全部列出')
 
   // 不按窗口查时默认仍是 20 —— 老行为不变。
-  const plain = await reg.call(SEARCH_REQUIREMENTS_TOOL, { workspace_name: '工具开发组' })
+  const plain = await reg.call(SEARCH_REQUIREMENTS_TOOL, { workspace_name: 'example-workspace' })
   assert.match(plain.content[0].text, /下面列出前 20 条/)
   assert.match(plain.content[0].text, /还有 40 条未显示/)
 
   // 显式给了 limit 就以调用方为准。
   const explicit = await reg.call(SEARCH_REQUIREMENTS_TOOL, {
-    workspace_name: '工具开发组',
-    release_window: 'R20261106',
+    workspace_name: 'example-workspace',
+    release_window: 'R20991106',
     limit: 5,
   })
   assert.match(explicit.content[0].text, /下面列出前 5 条/)
@@ -410,7 +416,7 @@ test('工具清单：3 个查询 + 1 个核对 + 1 个提交，只有提交不�
 test('三个查询工具都不需要确认令牌，也不会建批次', async () => {
   const { reg, platformCalls } = registry()
   await reg.call(LIST_WORKSPACES_TOOL, {})
-  await reg.call(SEARCH_REQUIREMENTS_TOOL, { workspace_name: '工具开发组' })
+  await reg.call(SEARCH_REQUIREMENTS_TOOL, { workspace_name: 'example-workspace' })
   await reg.call(DESCRIBE_OPTIONS_TOOL, {})
   assert.equal(
     platformCalls.filter((call) => call.startsWith('insert')).length,

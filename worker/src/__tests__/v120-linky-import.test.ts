@@ -1,7 +1,7 @@
 /**
  * V1.20：Linky 映射与「批次需求导入」执行器。
  *
- * 用例都对着实测数据写（2026-09-24 对 feature.kingdee.com:2055 的探测）：
+ * 用例都对着实测数据写（2026-09-24 对 feature.example.com:2055 的探测）：
  * 正文在 field_values.gf_description、详情没有可读迭代名、附件列表 content_type 不可信、
  * team 为 null 时不许编人名。
  */
@@ -34,15 +34,15 @@ const ISSUE = '3677a47f-94ef-45ce-b279-c3ee8e97be13'
 function listItem(overrides: Record<string, unknown> = {}) {
   return {
     id: ISSUE,
-    code: 'US-2026-012147',
+    code: 'US-2099-012147',
     title: 'mcphub 增加 oauth 无 secret 鉴权',
     status: '需求编写完成',
-    assignee: '何翘楚',
-    iteration: '202610-1（0928-1016）',
-    release_window: 'R20261016',
+    assignee: '测试成员',
+    iteration: '示例发布窗口',
+    release_window: 'R20991016',
     subject: '【MCP】能力增强与体验优化',
     workspace_id: WORKSPACE,
-    workspace_name: '工具开发组',
+    workspace_name: 'example-workspace',
     ...overrides,
   }
 }
@@ -50,9 +50,9 @@ function listItem(overrides: Record<string, unknown> = {}) {
 describe('toCatalogItemPayload', () => {
   it('把列表项映射成结构化字段，可读的迭代与发布窗口只能来自这里', () => {
     const payload = toCatalogItemPayload(listItem())
-    expect(payload?.story_code).toBe('US-2026-012147')
-    expect(payload?.iteration).toBe('202610-1（0928-1016）')
-    expect(payload?.release_window).toBe('R20261016')
+    expect(payload?.story_code).toBe('US-2099-012147')
+    expect(payload?.iteration).toBe('示例发布窗口')
+    expect(payload?.release_window).toBe('R20991016')
     expect(payload?.status_label).toBe('需求编写完成')
     expect(payload?.subject_name).toBe('【MCP】能力增强与体验优化')
     expect(payload?.story_url).toBeNull()
@@ -79,11 +79,11 @@ describe('toCatalogDetailPayload', () => {
       workspace_id: WORKSPACE,
       description: '',
       field_values: { gf_description: 'mcphub 需要支持标准 OAuth 授权码 + PKCE 模式。' },
-      team: { req: [{ name: '何翘楚' }], dev: [{ name: '王鹏程' }], test: [] },
+      team: { req: [{ name: '测试成员' }], dev: [{ name: '开发成员甲' }], test: [] },
       team_resolve_error: null,
     })
     expect(payload.requirement_detail).toBe('mcphub 需要支持标准 OAuth 授权码 + PKCE 模式。')
-    expect(payload.team).toEqual({ req: [{ name: '何翘楚' }], dev: [{ name: '王鹏程' }], test: [] })
+    expect(payload.team).toEqual({ req: [{ name: '测试成员' }], dev: [{ name: '开发成员甲' }], test: [] })
   })
 
   it('gf_description 缺失时退到 description；两个都空就是 null', () => {
@@ -185,7 +185,7 @@ function fakeClient(overrides: Record<string, unknown> = {}): LinkyClient {
       id: ISSUE,
       workspace_id: WORKSPACE,
       field_values: { gf_description: '正文' },
-      team: { req: [], dev: [{ name: '王鹏程' }], test: [] },
+      team: { req: [], dev: [{ name: '开发成员甲' }], test: [] },
     })),
     listAttachments: vi.fn(async () => []),
     downloadAttachment: vi.fn(async () => ({
@@ -216,9 +216,9 @@ const claim: LinkyBatchImportClaim = {
   id: '11111111-1111-4111-8111-111111111111',
   batch_id: BATCH,
   workspace_id: WORKSPACE,
-  workspace_name: '工具开发组',
-  release_window: 'R20261016',
-  story_codes: ['US-2026-012147'],
+  workspace_name: 'example-workspace',
+  release_window: 'R20991016',
+  story_codes: ['US-2099-012147'],
   claim_token: '22222222-2222-4222-8222-222222222222',
   attempt: 1,
 }
@@ -243,7 +243,7 @@ describe('runLinkyBatchImport', () => {
     })
     expect(outcome.storiesCommitted).toBe(1)
     expect(calls.committed).toHaveLength(1)
-    expect(calls.committed[0]?.storyCode).toBe('US-2026-012147')
+    expect(calls.committed[0]?.storyCode).toBe('US-2099-012147')
   })
 
   it('项目组在上游解析不到时，报的是项目组问题而不是网络错误', async () => {
@@ -274,7 +274,7 @@ describe('runLinkyBatchImport', () => {
     const client = fakeClient({
       // 列表有别的需求，说明项目组是解析到了的 —— 那就是这个编号的问题。
       listAllStories: vi.fn(async () => ({
-        items: [listItem({ code: 'US-2026-099999', id: ISSUE })],
+        items: [listItem({ code: 'US-2099-099999', id: ISSUE })],
         total: 1,
         scopes: 1,
         pages: 1,

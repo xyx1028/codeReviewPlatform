@@ -37,7 +37,7 @@ export interface WorkerConfig {
    * `networkAccessMode` 与模型侧同一套语义：
    *   DIRECT     —— 直连。只有 Worker 本身就在能解析并路由到内网 DNS 的网络里才成立。
    *   HOST_PROXY —— 经 Mac 宿主机代理（复用 modelConnectivityProxy，那本质是"宿主机代理"）。
-   *                 容器化部署必须用这个：实测容器直连 feature.kingdee.com:2055 超时。
+   *                 容器化部署在直连不可达时使用这个选项。
    *                 设了 HOST_PROXY 却没配代理时，同步以 LINKY_PROXY_NOT_CONFIGURED
    *                 明确失败，绝不静默直连。
    */
@@ -57,8 +57,8 @@ export interface WorkerConfig {
   /**
    * 模型请求的 Mac 宿主机代理。
    *
-   * 只作用于模型端点：公司内网模型只能经宿主机的公司网络/VPN 访问，而 Docker 拿不到那条
-   * 路由。刻意不设全局 HTTP(S)_PROXY —— 那会把 Supabase 与 GitLab 一起改道。
+   * 只作用于模型端点：专用网络中的模型可能需要经宿主机网络/VPN 访问，而 Docker 不一定
+   * 有对应路由。刻意不设全局 HTTP(S)_PROXY —— 那会把 Supabase 与 GitLab 一起改道。
    * null 表示直连（公网模型）。
    */
   modelConnectivityProxy: {
@@ -236,7 +236,7 @@ function validModelProxyUrl(value: string): string {
 /**
  * V1.20：Linky 接口 base URL。
  *
- * 允许带路径（真实 base 是 `https://host:2055/quality-platform/api/linky`），
+ * 允许带路径（真实 base 是 `https://linky.example.com/api/linky`），
  * 但不允许 query / hash / 内嵌凭据 —— base 后面要由代码拼 `/stories/...`。
  */
 function validLinkyBaseUrl(value: string, name = 'LINKY_API_BASE_URL'): string {

@@ -29,18 +29,18 @@ function story(overrides: Partial<ReviewStory> = {}): ReviewStory {
   return {
     id: 'story-1',
     batch_id: 'batch-1',
-    story_code: 'US-2026-042424',
+    story_code: 'US-2099-042424',
     story_name: '【内置连接器】给前端增加 nacos 标识',
     description: null,
     acceptance_criteria: null,
-    owners_text: '王鹏程',
-    requirement_handlers: '武晨曦',
-    test_handlers: '秦亚惊',
-    project_name: '工具开发组',
+    owners_text: '开发成员甲',
+    requirement_handlers: '需求成员乙',
+    test_handlers: '测试成员甲',
+    project_name: 'example-workspace',
     cloud_name: null,
     application_name: null,
     iteration_name: null,
-    release_window: 'R20261106',
+    release_window: 'R20991106',
     source_status: '提测完成',
     ...overrides,
   } as ReviewStory
@@ -138,7 +138,7 @@ function acceptanceReport(): AcceptanceReviewReport {
 
 const BATCH: ReviewBatch = {
   id: 'batch-1',
-  name: 'MCP 评审：US-2026-042424',
+  name: 'MCP 评审：US-2099-042424',
   week_code: '20261020',
   status: 'REVIEWING',
   default_branch: 'release',
@@ -194,7 +194,7 @@ describe('评审报告组装', () => {
       storyIds: ['story-1'],
     })
     expect(reports).toHaveLength(1)
-    expect(reports[0].story.story_code).toBe('US-2026-042424')
+    expect(reports[0].story.story_code).toBe('US-2099-042424')
     expect(reports[0].review?.result).toBe('PARTIALLY_CORRECT')
     expect(reports[0].evidence).toHaveLength(1)
   })
@@ -225,7 +225,7 @@ describe('评审报告组装', () => {
 
 describe('报告出处', () => {
   it('批次、基线、模型、时间都要在 meta 里', () => {
-    expect(META.batchName).toBe('MCP 评审：US-2026-042424')
+    expect(META.batchName).toBe('MCP 评审：US-2099-042424')
     expect(META.weekCode).toBe('20261020')
     expect(META.baselineBranch).toBe('release')
     expect(META.baselineCommit).toContain('actual_branch')
@@ -272,9 +272,9 @@ describe('文件名', () => {
   })
 
   it('ZIP 与单条文件名都带批次/编码，便于归档', () => {
-    expect(archiveFileName(META, 3)).toBe('20261020-MCP 评审：US-2026-042424-评审报告3条.zip')
+    expect(archiveFileName(META, 3)).toBe('20261020-MCP 评审：US-2099-042424-评审报告3条.zip')
     const name = storyFileName({ story: story({ story_name: 'a/b' }), result: null, review: null, evidence: [], acceptance: null })
-    expect(name).toBe('US-2026-042424-a_b.md')
+    expect(name).toBe('US-2099-042424-a_b.md')
   })
 })
 
@@ -288,7 +288,7 @@ describe('Markdown 报告', () => {
   const text = renderReviewReportMarkdown(reports[0], META)
 
   it('含需求信息、出处与 AI 结论', () => {
-    expect(text).toContain('# US-2026-042424 【内置连接器】给前端增加 nacos 标识')
+    expect(text).toContain('# US-2099-042424 【内置连接器】给前端增加 nacos 标识')
     expect(text).toContain('- 分析模型：glm5.3-flash')
     expect(text).toContain('- 总体判断：部分实现')
     // 有逐项验收结论时写完成度而不是置信度：工作流版本的置信度一律是 NULL。
@@ -378,7 +378,7 @@ describe('Markdown 报告', () => {
       META,
     )
     expect(summary).toContain('| 编码 | 需求名称 | 完成度 | AI 判断 | 证据 | 人工结论 |')
-    expect(summary).toContain('| US-2026-042424 | 【内置连接器】给前端增加 nacos 标识 | 63% |')
+    expect(summary).toContain('| US-2099-042424 | 【内置连接器】给前端增加 nacos 标识 | 63% |')
     // 未分析的那条写「—」而不是 0%，也不能把它平均进去把分母做大。
     expect(summary).toContain('| US-2 | 【内置连接器】给前端增加 nacos 标识 | — |')
     expect(summary).toContain('- 平均完成度：63%（基于 1 条有逐项验收结论的需求）')

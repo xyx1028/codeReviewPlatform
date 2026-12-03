@@ -10,6 +10,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   test: {
     environment: 'node',
+    setupFiles: ['worker/src/__tests__/repository-env-setup.ts'],
     include: [
       'worker/**/*.test.ts',
       'src/**/*.test.ts',

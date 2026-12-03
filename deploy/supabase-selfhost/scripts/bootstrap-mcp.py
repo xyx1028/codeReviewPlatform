@@ -206,7 +206,7 @@ def prepare(supabase_env, config_file, api_url, apply=False, api_factory=LocalAp
         values["CRP_SUPABASE_ANON_KEY"] = server["ANON_KEY"]
         values["CRP_EMAIL"] = values.get("CRP_EMAIL") or SYSTEM_EMAIL
         values["CRP_DEFAULT_MODEL"] = values.get("CRP_DEFAULT_MODEL") or DEFAULT_MODEL
-        values["CRP_PLATFORM_WEB_URL"] = values.get("CRP_PLATFORM_WEB_URL") or "http://crp-review.kingdee.com"
+        values["CRP_PLATFORM_WEB_URL"] = values.get("CRP_PLATFORM_WEB_URL") or "http://crp-review.example.com"
         managed = values["CRP_EMAIL"].lower() == SYSTEM_EMAIL
         if not managed and not values.get("CRP_PASSWORD"):
             raise BootstrapError("已有自定义 MCP 邮箱但没有密码；不会覆盖为系统账号")
@@ -258,7 +258,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--apply", action="store_true")
     mode.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--supabase-dir", type=Path, default=Path("/home/kduser/crp/supabase"))
+    parser.add_argument("--supabase-dir", type=Path, default=Path("/home/deployer/crp/supabase"))
     parser.add_argument("--config-file", type=Path, default=Path(__file__).resolve().parents[3] / ".docker/mcp.selfhost.env")
     parser.add_argument("--api-url", default="http://127.0.0.1:54341")
     args = parser.parse_args()

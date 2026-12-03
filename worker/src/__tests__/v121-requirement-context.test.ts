@@ -33,7 +33,7 @@ import type { StoryTask } from '../db/jobs.js'
 
 /** 与 20260924082700 迁移产出的形状一致（jsonb_strip_nulls 之后，空值直接缺席）。 */
 const FROZEN_CONTEXT: Record<string, unknown> = {
-  story_code: 'US-2026-009302',
+  story_code: 'US-2099-009302',
   story_name: '【console】新增SaaS连接器做账套唯一性校验',
   source_system: 'LINKY',
   story_url: 'https://linky.example.com/i/1',
@@ -41,8 +41,8 @@ const FROZEN_CONTEXT: Record<string, unknown> = {
   related_features: '连接器治理',
   source_status: '基线测试完成',
   iteration: '2026年9月迭代',
-  release_window: 'R20260918',
-  project_name: '工具开发组',
+  release_window: 'R20990918',
+  project_name: 'example-workspace',
   application_name: 'console',
   developers: '张三、李四',
   requirement_handlers: '王五',
@@ -92,7 +92,7 @@ describe('buildRequirementPromptFields', () => {
       '测试负责人',
       '源系统链接',
     ])
-    expect(fields.find((field) => field.label === '发布窗口')?.value).toBe('R20260918')
+    expect(fields.find((field) => field.label === '发布窗口')?.value).toBe('R20990918')
     expect(fields.find((field) => field.label === '测试负责人')?.value).toBe('赵六')
   })
 
@@ -112,7 +112,7 @@ describe('buildRequirementPromptFields', () => {
 })
 
 describe('buildRequirementBody', () => {
-  const fallback = { storyName: '只有标题的需求', projectName: '工具开发组', applicationName: 'console' }
+  const fallback = { storyName: '只有标题的需求', projectName: 'example-workspace', applicationName: 'console' }
 
   it('优先使用冻结正文', () => {
     expect(buildRequirementBody(FROZEN_CONTEXT, fallback)).toBe(
@@ -123,7 +123,7 @@ describe('buildRequirementBody', () => {
   it('没有正文时回退到标题与归属，并被标记为缺正文', () => {
     const text = buildRequirementBody({}, fallback)
     expect(text).toContain('只有标题的需求')
-    expect(text).toContain('所属项目组：工具开发组')
+    expect(text).toContain('所属项目组：example-workspace')
     expect(isRequirementBodyMissing({})).toBe(true)
     expect(isRequirementBodyMissing(FROZEN_CONTEXT)).toBe(false)
   })
@@ -138,23 +138,23 @@ describe('buildRequirementBody', () => {
 
 describe('renderRequirementSnapshotMarkdown', () => {
   const markdown = renderRequirementSnapshotMarkdown({
-    storyCode: 'US-2026-009302',
+    storyCode: 'US-2099-009302',
     storyName: '【console】新增SaaS连接器做账套唯一性校验',
     context: FROZEN_CONTEXT,
-    attachments: [{ relativePath: 'requirements/US-2026-009302/PRD.md', filename: 'PRD.md', sizeBytes: 128 }],
+    attachments: [{ relativePath: 'requirements/US-2099-009302/PRD.md', filename: 'PRD.md', sizeBytes: 128 }],
     missingAttachmentCount: 1,
   })
 
   it('把全部登记字段、正文与附件写进文件', () => {
-    expect(markdown).toContain('# 需求快照：US-2026-009302')
+    expect(markdown).toContain('# 需求快照：US-2099-009302')
     expect(markdown).toContain('- 需求状态：基线测试完成')
-    expect(markdown).toContain('- 发布窗口：R20260918')
+    expect(markdown).toContain('- 发布窗口：R20990918')
     expect(markdown).toContain('- 需求负责人：王五')
     // 提示词里被抑制的归属字段，在这份"冻结事实全文"里必须在。
-    expect(markdown).toContain('- 所属项目组：工具开发组')
+    expect(markdown).toContain('- 所属项目组：example-workspace')
     expect(markdown).toContain('- 所属应用：console')
     expect(markdown).toContain('需求正文：同一账套只能绑定一个连接器')
-    expect(markdown).toContain('`requirements/US-2026-009302/PRD.md`（128 字节）')
+    expect(markdown).toContain('`requirements/US-2099-009302/PRD.md`（128 字节）')
     expect(markdown).toContain('另有 1 个附件未能取到')
   })
 
@@ -171,9 +171,9 @@ describe('renderRequirementSnapshotMarkdown', () => {
 
   it('没有正文时明确写"以附件为准"，而不是留空', () => {
     const bare = renderRequirementSnapshotMarkdown({
-      storyCode: 'US-2026-009306',
+      storyCode: 'US-2099-009306',
       storyName: 'mcp-hub 增加云之家鉴权',
-      context: { story_code: 'US-2026-009306', source_system: 'LINKY' },
+      context: { story_code: 'US-2099-009306', source_system: 'LINKY' },
       attachments: [],
       missingAttachmentCount: 0,
     })
@@ -205,13 +205,13 @@ describe('buildScopedStoryDescription', () => {
 describe('agent-review-v2 prompt', () => {
   const prompt = buildAgentReviewPrompt({
     story: {
-      code: 'US-2026-009302',
+      code: 'US-2099-009302',
       name: '【console】新增SaaS连接器做账套唯一性校验',
       description: '需求正文：同一账套只能绑定一个连接器',
       requirementFields: buildRequirementPromptFields(FROZEN_CONTEXT),
-      requirementSnapshotPath: `requirements/US-2026-009302/${REQUIREMENT_SNAPSHOT_FILENAME}`,
+      requirementSnapshotPath: `requirements/US-2099-009302/${REQUIREMENT_SNAPSHOT_FILENAME}`,
       attachments: [
-        { relativePath: 'requirements/US-2026-009302/PRD.md', filename: 'PRD.md', sizeBytes: 128 },
+        { relativePath: 'requirements/US-2099-009302/PRD.md', filename: 'PRD.md', sizeBytes: 128 },
       ],
       missingAttachmentCount: 0,
     },
@@ -224,18 +224,18 @@ describe('agent-review-v2 prompt', () => {
   it('把结构化需求字段带中文标签写进提示词', () => {
     expect(prompt).toContain('需求字段（随本次分析冻结，来自源系统）：')
     expect(prompt).toContain('- 需求状态：基线测试完成')
-    expect(prompt).toContain('- 发布窗口：R20260918')
+    expect(prompt).toContain('- 发布窗口：R20990918')
     expect(prompt).toContain('- 开发负责人：张三、李四')
     expect(prompt).toContain('- 源系统链接：https://linky.example.com/i/1')
   })
 
   it('指向需求快照文件，并要求先读它', () => {
-    expect(prompt).toContain('需求快照文件：requirements/US-2026-009302/需求快照.md')
+    expect(prompt).toContain('需求快照文件：requirements/US-2099-009302/需求快照.md')
     expect(prompt).toContain('**开始检索代码之前先读它。**')
   })
 
   it('附件是必读，而不是"可以读"', () => {
-    expect(prompt).toContain('requirements/US-2026-009302/PRD.md（128 字节）')
+    expect(prompt).toContain('requirements/US-2099-009302/PRD.md（128 字节）')
     expect(prompt).toContain('**这些附件必须在下结论之前全部读过。**')
     expect(prompt).toContain('正文与附件冲突时以附件为准')
     expect(prompt).not.toContain('可直接用 read / grep 阅读')
@@ -320,27 +320,27 @@ describe('需求快照落盘（真实 workspace）', () => {
     })
     try {
       const markdown = renderRequirementSnapshotMarkdown({
-        storyCode: 'US-2026-009302',
+        storyCode: 'US-2099-009302',
         storyName: '【console】新增SaaS连接器做账套唯一性校验',
         context: FROZEN_CONTEXT,
         attachments: [],
         missingAttachmentCount: 0,
       })
       const relativePath = workspace.materializeRequirementAttachment(
-        'US-2026-009302',
+        'US-2099-009302',
         REQUIREMENT_SNAPSHOT_FILENAME,
         Buffer.from(markdown, 'utf8'),
       )
-      expect(relativePath).toBe('requirements/US-2026-009302/需求快照.md')
+      expect(relativePath).toBe('requirements/US-2099-009302/需求快照.md')
       const onDisk = readFileSync(join(workspace.cwd, relativePath), 'utf8')
-      expect(onDisk).toContain('- 发布窗口：R20260918')
+      expect(onDisk).toContain('- 发布窗口：R20990918')
       expect(onDisk).toContain('"tf_custom_priority": "高"')
 
       const digest = createHash('sha256').update(Buffer.from('upstream')).digest('hex')
       const key = 'batch/3bb2fffc-1b01-49a5-8e01-f1890d687894/att-1.md'
       const outcome = await materializeRequirementAttachments({
         workspace,
-        storyCode: 'US-2026-009302',
+        storyCode: 'US-2099-009302',
         attachments: [
           {
             filename: REQUIREMENT_SNAPSHOT_FILENAME,
@@ -359,7 +359,7 @@ describe('需求快照落盘（真实 workspace）', () => {
         reservedNames: [REQUIREMENT_SNAPSHOT_FILENAME],
       })
       expect(outcome.materialized[0]?.relativePath).toBe(
-        'requirements/US-2026-009302/需求快照-2.md',
+        'requirements/US-2099-009302/需求快照-2.md',
       )
       // 平台写的那一份没有被上游附件覆盖。
       expect(readFileSync(join(workspace.cwd, relativePath), 'utf8')).toContain('# 需求快照：')

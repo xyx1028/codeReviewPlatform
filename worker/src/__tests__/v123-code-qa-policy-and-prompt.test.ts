@@ -352,7 +352,7 @@ describe('normalizeSnapshotPath', () => {
   it('没传根且认不出标记的绝对路径一律丢弃，不猜', () => {
     // 猜错的代价是产品拿着一条不存在的路径去问开发。
     expect(normalizeSnapshotPath('/etc/passwd')).toBeNull()
-    expect(normalizeSnapshotPath('/home/kingdee/secret.txt')).toBeNull()
+    expect(normalizeSnapshotPath('/home/developer/secret.txt')).toBeNull()
   })
 
   it('逃出快照的相对路径丢弃', () => {

@@ -101,7 +101,7 @@ describe('materializeRequirementAttachments', () => {
     const workspace = collectingWorkspace()
     const result = await materializeRequirementAttachments({
       workspace,
-      storyCode: 'US-2026-009362',
+      storyCode: 'US-2099-009362',
       attachments: [
         { filename: '方案.md', contentType: 'text/plain', sizeBytes: 5, sha256: digest('hello'), storagePath: KEY },
       ],
@@ -109,7 +109,7 @@ describe('materializeRequirementAttachments', () => {
       logger: silentLogger,
     })
     expect(result.failures).toHaveLength(0)
-    expect(result.materialized[0]?.relativePath).toBe('requirements/US-2026-009362/方案.md')
+    expect(result.materialized[0]?.relativePath).toBe('requirements/US-2099-009362/方案.md')
     expect(workspace.written[0]?.bytes).toBe(5)
   })
 

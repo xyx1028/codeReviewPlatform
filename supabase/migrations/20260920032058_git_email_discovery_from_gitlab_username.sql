@@ -9,11 +9,11 @@
 -- ## 数据流
 --
 --   浏览器只提交 GitLab 用户名 → 队列行（QUEUED）
---   本地 Worker 领取（它能访问 git.kingdee.com；Supabase 云端访问不到，所以必须由 Worker 做）
+--   本地 Worker 领取（它能访问 git.example.com；Supabase 云端访问不到，所以必须由 Worker 做）
 --     /users?username= → /projects/:id/merge_requests?author_id= → /merge_requests/:iid/commits
 --   Worker 把 [邮箱, 作者名, 提交数, 最近提交时间, 仓库, MR 引用] 交回
 --   数据库在函数内部算 HMAC，只落 fingerprint + 脱敏邮箱，明文当场丢弃
---   浏览器只看到 y***@kingdee.com 这种脱敏候选，点选后按 candidate_id 保存
+--   浏览器只看到 y***@example.com 这种脱敏候选，点选后按 candidate_id 保存
 --
 -- 因此：**明文邮箱既不进浏览器，也不进任何表**。它只存在于 Worker 内存里的 GitLab 响应，
 -- 以及这个 complete RPC 的参数中 —— 后者与既有的 match_analysis_git_identities 完全同构。

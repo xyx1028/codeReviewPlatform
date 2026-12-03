@@ -50,10 +50,10 @@ begin
     iteration_name, release_window, source_status, source_data, source_system,
     requirement_detail, subject_name, story_url
   ) values (
-    v_linky, v_batch, 'US-2026-009302', '【console】新增SaaS连接器做账套唯一性校验',
+    v_linky, v_batch, 'US-2099-009302', '【console】新增SaaS连接器做账套唯一性校验',
     '张三、李四',
-    '王五', '赵六', '工具开发组', '协同云', 'console',
-    '2026年9月迭代', 'R20260918', '基线测试完成',
+    '王五', '赵六', 'example-workspace', '示例应用', 'console',
+    '2026年9月迭代', 'R20990918', '基线测试完成',
     jsonb_build_object(
       'source', 'LINKY',
       'field_values', jsonb_build_object(
@@ -75,7 +75,7 @@ begin
   select public.review_story_requirement_context(story.*) into v_ctx
   from public.review_story story where story.id = v_linky;
 
-  perform pg_temp.assert(v_ctx ->> 'story_code' = 'US-2026-009302', 'story_code is frozen');
+  perform pg_temp.assert(v_ctx ->> 'story_code' = 'US-2099-009302', 'story_code is frozen');
   perform pg_temp.assert(
     v_ctx ->> 'story_name' = '【console】新增SaaS连接器做账套唯一性校验', 'story_name is frozen');
   perform pg_temp.assert(v_ctx ->> 'source_system' = 'LINKY', 'source_system is frozen');
@@ -91,10 +91,10 @@ begin
     v_ctx ->> 'related_features' = '连接器治理', 'related features come from subject_name');
   perform pg_temp.assert(v_ctx ->> 'source_status' = '基线测试完成', 'source status is frozen');
   perform pg_temp.assert(v_ctx ->> 'iteration' = '2026年9月迭代', 'iteration is frozen');
-  perform pg_temp.assert(v_ctx ->> 'release_window' = 'R20260918',
+  perform pg_temp.assert(v_ctx ->> 'release_window' = 'R20990918',
     'the release window is frozen (it used to be read by the Worker but never written)');
-  perform pg_temp.assert(v_ctx ->> 'project_name' = '工具开发组', 'project name is frozen');
-  perform pg_temp.assert(v_ctx ->> 'cloud_name' = '协同云', 'cloud name is frozen');
+  perform pg_temp.assert(v_ctx ->> 'project_name' = 'example-workspace', 'project name is frozen');
+  perform pg_temp.assert(v_ctx ->> 'cloud_name' = '示例应用', 'cloud name is frozen');
   perform pg_temp.assert(v_ctx ->> 'application_name' = 'console', 'application name is frozen');
   perform pg_temp.assert(v_ctx ->> 'developers' = '张三、李四', 'developers are frozen');
   perform pg_temp.assert(v_ctx ->> 'requirement_handlers' = '王五',
@@ -172,7 +172,7 @@ begin
   insert into public.review_story (
     id, batch_id, story_code, story_name, owners_text, source_system, source_data
   ) values (
-    v_bare, v_batch, 'US-2026-009306', 'mcp-hub 增加云之家鉴权', '未分配', 'LINKY', '{}'::jsonb
+    v_bare, v_batch, 'US-2099-009306', 'mcp-hub 增加云之家鉴权', '未分配', 'LINKY', '{}'::jsonb
   );
 
   select public.review_story_requirement_context(story.*) into v_ctx

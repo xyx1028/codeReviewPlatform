@@ -28,9 +28,7 @@ describe('Linky 项目组清单：前端与 MCP 必须完全一致', () => {
     expect(new Set(LINKY_WORKSPACE_PRESETS).size).toBe(LINKY_WORKSPACE_PRESETS.length)
   })
 
-  it('包含那次事故里涉及的真实项目组名', () => {
-    // 使用者当时说的是「工具组」，真名是「工具开发组」。
-    expect(LINKY_WORKSPACE_PRESETS).toContain('工具开发组')
-    expect(LINKY_WORKSPACE_PRESETS).not.toContain('工具组')
+  it('默认不包含真实组织名单', () => {
+    expect(LINKY_WORKSPACE_PRESETS).toEqual([])
   })
 })

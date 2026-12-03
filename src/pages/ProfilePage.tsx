@@ -389,12 +389,12 @@ function MyGitIdentityCard({ profileDisplayName }: { profileDisplayName: string 
           <Form.Item
             name="authorNameAliases"
             label="Git 作者别名"
-            extra="这个邮箱在提交里用过的作者名，也就是 git config user.name，通常是英文或拼音（例如 yuxuan_xue）。邮箱对不上时平台才会退而用它做弱匹配，最多 10 个。"
+            extra="这个邮箱在提交里用过的作者名，也就是 git config user.name，通常是英文或拼音（例如 test_user）。邮箱对不上时平台才会退而用它做弱匹配，最多 10 个。"
             rules={[{ type: 'array', max: 10, message: '最多 10 个别名' }]}
           >
             <Select
               mode="tags"
-              placeholder="回车添加，例如 yuxuan_xue"
+              placeholder="回车添加，例如 test_user"
               tokenSeparators={[',', '，', ' ']}
               open={false}
               suffixIcon={null}
@@ -403,12 +403,12 @@ function MyGitIdentityCard({ profileDisplayName }: { profileDisplayName: string 
           <Form.Item
             name="gitlabUsername"
             label="GitLab 用户名"
-            extra="git.kingdee.com 个人设置里 Account 页面的 Path。"
+            extra="git.example.com 个人设置里 Account 页面的 Path。"
             rules={[
               { pattern: /^[A-Za-z0-9][A-Za-z0-9_.-]{0,48}$/, message: '只能包含字母、数字、下划线、点和短横线' },
             ]}
           >
-            <Input placeholder="yuxuan_xue" autoComplete="off" />
+            <Input placeholder="test_user" autoComplete="off" />
           </Form.Item>
         </Form>
       </Modal>
@@ -450,14 +450,14 @@ function MyGitIdentityCard({ profileDisplayName }: { profileDisplayName: string 
           <Form.Item
             name="gitlabUsername"
             label="GitLab 用户名"
-            extra="就是 git.kingdee.com 个人设置里 Account 页面的 Path，例如 yuxuan_xue。"
+            extra="就是 git.example.com 个人设置里 Account 页面的 Path，例如 test_user。"
             rules={[
               { required: true, whitespace: true, message: '请输入 GitLab 用户名' },
               { pattern: /^[A-Za-z0-9][A-Za-z0-9_.-]{0,48}$/, message: '只能包含字母、数字、下划线、点和短横线' },
             ]}
           >
             <Input
-              placeholder="yuxuan_xue"
+              placeholder="test_user"
               autoComplete="off"
               onChange={() => resetDiscovery()}
             />
@@ -548,7 +548,7 @@ function MyGitIdentityCard({ profileDisplayName }: { profileDisplayName: string 
             >
               <Select
                 mode="tags"
-                placeholder="留空即可；也可回车添加，例如 yuxuan_xue"
+                placeholder="留空即可；也可回车添加，例如 test_user"
                 tokenSeparators={[',', '，', ' ']}
                 open={false}
                 suffixIcon={null}

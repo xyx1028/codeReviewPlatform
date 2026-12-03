@@ -4,6 +4,7 @@ import {
   assertRepositoryName,
   getRepositoryUrl,
   normalizeGitLabBaseUrl,
+  DEFAULT_GITLAB_BASE_URL,
   isBranchName,
   isRepositoryName,
   REPOSITORIES,
@@ -28,47 +29,33 @@ describe('branch enum validation', () => {
 })
 
 describe('repository whitelist', () => {
-  it('has exactly the five reviewed repositories', () => {
-    expect(REPOSITORY_NAMES).toHaveLength(5)
-    expect(new Set(REPOSITORY_NAMES)).toEqual(
-      new Set([
-        'kdmanage-backend',
-        'kdmanage-frontend',
-        'kwork-server',
-        'tmanage-backend',
-        'tmanage-frontend',
-      ]),
-    )
+  it('has a non-empty, unique configured repository catalog', () => {
+    expect(REPOSITORY_NAMES.length).toBeGreaterThan(0)
+    expect(new Set(REPOSITORY_NAMES).size).toBe(REPOSITORY_NAMES.length)
   })
 
-  it('resolves whitelisted names to kingdee git URLs', () => {
+  it('resolves whitelisted names to example git URLs', () => {
     for (const r of REPOSITORIES) {
       expect(getRepositoryUrl(r.name)).toBe(r.url)
-      expect(r.url.startsWith('https://git.kingdee.com/kwork/')).toBe(true)
+      expect(r.url.startsWith(`${DEFAULT_GITLAB_BASE_URL}/`)).toBe(true)
       expect(isRepositoryName(r.name)).toBe(true)
       expect(assertRepositoryName(r.name)).toBe(r.name)
     }
   })
 
-  /*
-   * 路径不是从名字推导出来的，这一条把它钉死。
-   *
-   * 前四个仓在 `kwork/manage/` 下，`kwork-server` 直接在 `kwork/` 下。任何"用名字拼前缀"的
-   * 简化都会让 kwork-server 指向一个不存在的 `kwork/manage/kwork-server.git`，而表现是
-   * 准备阶段 clone 失败 —— 一个看起来像网络问题的错误。
-   */
-  it('keeps each repository path explicit rather than derived from its name', () => {
-    const byName = new Map(REPOSITORIES.map((r) => [r.name, r.path]))
-    expect(byName.get('kwork-server')).toBe('/kwork/kwork-server.git')
-    expect(byName.get('kdmanage-backend')).toBe('/kwork/manage/kdmanage-backend.git')
-    expect(byName.get('tmanage-frontend')).toBe('/kwork/manage/tmanage-frontend.git')
+  it('keeps every configured repository path explicit and normalized', () => {
+    for (const repository of REPOSITORIES) {
+      expect(repository.path).toMatch(/^\/[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)+\.git$/)
+      expect(repository.path).not.toContain('..')
+    }
   })
 
   it('supports a trusted custom origin while keeping every repository path fixed', () => {
-    expect(getRepositoryUrl('kdmanage-backend', 'http://git-mock:8080')).toBe(
-      'http://git-mock:8080/kwork/manage/kdmanage-backend.git',
+    const first = REPOSITORIES[0]
+    expect(getRepositoryUrl(first.name, 'http://git-mock:8080')).toBe(
+      `http://git-mock:8080${first.path}`,
     )
-    expect(normalizeGitLabBaseUrl('https://git.kingdee.com/')).toBe('https://git.kingdee.com')
+    expect(normalizeGitLabBaseUrl('https://git.example.com/')).toBe('https://git.example.com')
   })
 
   it('rejects unsafe GitLab base URLs', () => {

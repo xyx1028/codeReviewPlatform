@@ -5,7 +5,7 @@ begin;
 set local client_min_messages=warning;
 
 -- 固件里的员工号一律用 V113-TEST- 前缀：employee_code 全局唯一（不分大小写），
--- 用 69171 这种真实写法会在本地库已有真人身份时直接撞 DEVELOPER_EMPLOYEE_CODE_CONFLICT，
+-- 使用真实员工号可能与本地既有数据冲突，因此这里只使用虚构测试编号，
 -- 让测试红在环境而不是红在逻辑。
 
 
@@ -39,13 +39,13 @@ begin
   perform set_config('request.jwt.claims',json_build_object(
     'sub',v_owner::text,'role','authenticated')::text,true);
   set local role authenticated;
-  v_result:=public.update_my_identity_profile('薛宇轩','V113-TEST-52256A');
+  v_result:=public.update_my_identity_profile('示例用户','V113-TEST-52256A');
   reset role;
-  perform pg_temp.assert(v_result->'profile'->>'display_name'='薛宇轩'
+  perform pg_temp.assert(v_result->'profile'->>'display_name'='示例用户'
     and v_result->>'developer_id' is null,
     'without an identity row only the account profile changes');
   perform pg_temp.assert(
-    (select display_name='薛宇轩' from public.user_profile where id=v_owner),
+    (select display_name='示例用户' from public.user_profile where id=v_owner),
     'the account display name is updated');
   perform pg_temp.assert(
     not exists(select 1 from public.developer_identity where auth_user_id=v_owner),
@@ -55,26 +55,26 @@ begin
   -- 2. 绑过邮箱之后：同一次保存把姓名与员工号同步进开发人员身份
   ----------------------------------------------------------------------------
   insert into public.developer_identity(display_name,employee_code,status,auth_user_id)
-  values('薛宇轩','V113-TEST-52256A','VERIFIED',v_owner) returning id into v_developer;
+  values('示例用户','V113-TEST-52256A','VERIFIED',v_owner) returning id into v_developer;
 
   perform set_config('request.jwt.claims',json_build_object(
     'sub',v_owner::text,'role','authenticated')::text,true);
   set local role authenticated;
-  v_result:=public.update_my_identity_profile('薛某某','V113-TEST-52256B');
+  v_result:=public.update_my_identity_profile('示例用户乙','V113-TEST-52256B');
   reset role;
   perform pg_temp.assert((v_result->>'developer_id')::uuid=v_developer
     and v_result->>'employee_code'='V113-TEST-52256B',
     'the identity is mirrored in the same call');
   perform pg_temp.assert(
-    (select display_name='薛某某' and employee_code='V113-TEST-52256B'
+    (select display_name='示例用户乙' and employee_code='V113-TEST-52256B'
      from public.developer_identity where id=v_developer)
-    and (select display_name='薛某某' from public.user_profile where id=v_owner),
+    and (select display_name='示例用户乙' from public.user_profile where id=v_owner),
     'account profile and developer identity can no longer drift apart');
   perform pg_temp.assert(exists(
     select 1 from public.analysis_scope_decision_audit
     where actor_id=v_owner and 'SELF_IDENTITY_RENAMED'=any(reason_codes)
-      and before_state->>'display_name'='薛宇轩'
-      and after_state->>'display_name'='薛某某'),
+      and before_state->>'display_name'='示例用户'
+      and after_state->>'display_name'='示例用户乙'),
     'the mirrored rename is audited with before/after');
 
   ----------------------------------------------------------------------------
@@ -101,7 +101,7 @@ begin
     perform pg_temp.assert(v_error='DEVELOPER_DISPLAY_NAME_TOO_LONG','over-long name returns a stable code');
   end;
   begin
-    perform public.update_my_identity_profile('薛某某','e-other');
+    perform public.update_my_identity_profile('示例用户乙','e-other');
     perform pg_temp.assert(false,'taking another employee code must be rejected');
   exception when others then
     get stacked diagnostics v_error=message_text;
@@ -111,7 +111,7 @@ begin
   reset role;
   -- 冲突被拒时整个操作回滚，用户名不能被改掉一半
   perform pg_temp.assert(
-    (select display_name='薛某某' from public.user_profile where id=v_owner),
+    (select display_name='示例用户乙' from public.user_profile where id=v_owner),
     'a rejected save leaves nothing half-written');
 
   ----------------------------------------------------------------------------
