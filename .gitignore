@@ -73,6 +73,9 @@ supabase/.branches/
 /skill/
 /Linux发布说明.md
 /.codex/skills/crp-linux-release/
+/.codex/skills/worker-supabase-local-validation/
+/.kiro/skills/worker-supabase-local-validation/
+/.kiro/steering/code-change-release-summary.md
 *.xlsx
 *.xls
 *.pptx
